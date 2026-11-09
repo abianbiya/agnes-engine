@@ -1,0 +1,42 @@
+{"q": "ALT di unnes itu unit apa sih", "expect": ["Apa Admisi dan Layanan Terpadu"]}
+{"q": "status berkas kelulusan saya merah terus", "expect": ["verifikasi berkas kelulusan masih merah"]}
+{"q": "saya telat finalisasi datapokok, sudah lewat batas waktu", "expect": ["Bagaimana jika belum melakukan finalisasi datapokok"]}
+{"q": "data saya ternyata salah padahal sudah difinalisasi", "expect": ["sudah melakukan finalisasi tapi masih ada kesalahan data"]}
+{"q": "gimana tahu titik lokasi rumah sudah kesimpan", "expect": ["membedakan lokasi rumah sudah tersimpan"]}
+{"q": "cek progres pengaduan yang sudah saya kirim", "expect": ["Bagaimana cara menelusuri aduan saya"]}
+{"q": "visi misi kampus ini apa", "expect": ["Apa Visi dan Misi UNNES"]}
+{"q": "mau ganti biodata di sistem", "expect": ["Mengubah biodata mahasiswa"]}
+{"q": "lupa password email kampus", "expect": ["reset password email mahasiswa"]}
+{"q": "cara ambil mata kuliah semester ini", "expect": ["Bagaimana cara mengisi KRS"]}
+{"q": "kok tiba-tiba nilaiku jadi E", "expect": ["Mengapa nilai saya tiba-tiba menjadi E"]}
+{"q": "nama saya tidak ada di peserta mulang padahal KRS sudah diambil", "expect": ["sudah ambil KRS tapi tidak muncul"]}
+{"q": "nilai rata-rata minimal biar bisa masuk unnes berapa", "expect": ["nilai rata-rata minimum"]}
+{"q": "mau pindah bank untuk pembayaran", "expect": ["Saya mau mengganti pilihan bank"]}
+{"q": "jenis status mahasiswa ada apa saja", "expect": ["apa saja status mahasiswa di UNNES"]}
+{"q": "print kwitansi bayar ukt", "expect": ["mencetak bukti pembayaran"]}
+{"q": "otp nggak masuk ke email saya", "expect": ["Kode OTP tidak terkirim ke email"]}
+{"q": "telegram gagal diinstall di hp", "expect": ["Saya tidak dapat install Telegram"]}
+{"q": "sks itu artinya apa", "expect": ["apa yang dimaksud sks"]}
+{"q": "rumah tidak pakai listrik PLN, harus upload apa", "expect": ["Jika tidak berlangganan listrik"]}
+{"q": "judul skripsi saya di wisuda keliru", "expect": ["Judul di laman wisuda salah", "Judul skripsi/tesis/disertasi salah"]}
+{"q": "data sudah disimpan tapi hilang pas dibuka lagi", "expect": ["saat dibuka kembali datanya hilang"]}
+{"q": "bisa dapat windows gratis dari kampus?", "expect": ["mendapatkan lisensi windows"]}
+{"q": "gabung channel telegram student info", "expect": ["join telegram UNNES Student Info"]}
+{"q": "nilai di sikadu muncul tanda tanya", "expect": ["nilai saya di sikadu tanda tanya"]}
+{"q": "minta legalisir akreditasi kampus", "expect": ["legalisir sertifikat Akreditasi"]}
+{"q": "bayar ukt lewat mana", "expect": ["Bagaimana cara membayar UKT"]}
+{"q": "nomor VA ukt tidak muncul di datapokok", "expect": ["Nomor Virtual Account (VA)"]}
+{"q": "saya masih nunggak bayar kuliah", "expect": ["mau membayar tunggakan"]}
+{"q": "ajukan subdomain unnes untuk organisasi", "expect": ["hosting dan subdomain UNNES"]}
+{"q": "boleh pindah jurusan tidak", "expect": ["mengajukan pindah prodi"]}
+{"q": "mau cuti semester depan", "expect": ["Prosedur cuti kuliah"]}
+{"q": "ktm sama jas almamater kapan dibagikan", "expect": ["Kapan KTM dan Jas Almamater"]}
+{"q": "ukt saya kemahalan", "expect": ["UKT saya terlalu tinggi"]}
+{"q": "kapan seleksi mandiri dibuka", "expect": ["jadwal pendaftaran seleksi mandiri"]}
+{"q": "saya mau komplain soal layanan", "expect": ["cara menyampaikan aduan"]}
+{"q": "bikin tiket gimana", "expect": ["Bagaimana cara membuat tiket"]}
+{"q": "kampus unnes ada di daerah mana", "expect": ["Di mana lokasi utama kampus UNNES"]}
+{"q": "siapa rektor unnes sekarang", "expect": ["Siapa pimpinan UNNES", "Rektor Universitas Negeri Semarang saat ini"]}
+{"q": "unnes dulunya bernama apa", "expect": ["Apa sejarah singkat", "IKIP Semarang"]}
+{"q": "tidak punya tagihan air karena pakai sumur", "expect": ["Tidak ada/tidak punya tagihan pada pengisian datapokok"]}
+{"q": "unnes punya berapa fakultas", "expect": ["sembilan fakultas"]}
