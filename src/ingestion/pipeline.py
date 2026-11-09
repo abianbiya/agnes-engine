@@ -22,6 +22,11 @@ from src.ingestion.chunker import TextChunker
 from src.ingestion.loader import DocumentLoaderFactory
 from src.utils.logging import LoggerMixin
 
+# ponytail: global lock, so uploads queue up. Replace-by-name reads, adds, then
+# deletes; interleaving two uploads of one name would keep both versions. Use
+# per-name locks if ingest throughput ever matters.
+_INGEST_LOCK = asyncio.Lock()
+
 
 @dataclass
 class IngestionResult:
@@ -186,15 +191,30 @@ class IngestionPipeline(LoggerMixin):
             # Step 3 & 4: Generate embeddings and store (handled by vectorstore)
             self.logger.debug("Storing chunks in vector database", file_path=path_str)
             # Re-ingesting a file replaces its chunks instead of duplicating them.
-            # Old ids are dropped only after the new ones landed, so a failed
-            # embed keeps the previous version.
+            # Old ids are dropped only after every new chunk landed, so a failed
+            # or partial embed keeps the previous version.
             # ponytail: keyed on file name, so two different files with the same
             # name replace each other; key on a path/hash if that ever matters.
-            old_ids = await self.vectorstore.get_ids(where={"file_name": path.name})
-            ids = await self.vectorstore.add_documents(chunks)
-            if old_ids:
-                await self.vectorstore.delete_documents(old_ids)
-                self.logger.info("Replaced previous chunks", file_path=path_str, num_replaced=len(old_ids))
+            async with _INGEST_LOCK:
+                old_ids = await self.vectorstore.get_ids(where={"file_name": path.name})
+                ids = await self.vectorstore.add_documents(chunks)
+                if old_ids and len(ids) < len(chunks):
+                    await self.vectorstore.delete_documents(ids)
+                    error_msg = (
+                        f"{len(chunks) - len(ids)} of {len(chunks)} chunk(s) failed to embed; "
+                        "previous version kept"
+                    )
+                    self.logger.error(error_msg, file_path=path_str)
+                    return IngestionResult(
+                        success=False,
+                        file_path=path_str,
+                        num_documents_loaded=len(documents),
+                        num_chunks_created=len(chunks),
+                        error=error_msg,
+                    )
+                if old_ids:
+                    await self.vectorstore.delete_documents(old_ids)
+                    self.logger.info("Replaced previous chunks", file_path=path_str, num_replaced=len(old_ids))
 
             self.logger.info(
                 "File ingestion complete",
