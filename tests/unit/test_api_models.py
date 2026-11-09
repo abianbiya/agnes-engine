@@ -77,15 +77,19 @@ class TestSourceDocument:
 
     @pytest.mark.parametrize(
         "score",
-        [-0.1, 1.1, 2.0, -1.0],
+        [-0.1, -1.0],
     )
     def test_relevance_score_invalid_range(self, score):
-        """Should reject relevance_score outside [0, 1]."""
+        """Should reject negative relevance_score."""
         with pytest.raises(ValidationError) as exc_info:
             SourceDocument(filename="test.pdf", relevance_score=score)
 
         errors = exc_info.value.errors()
         assert any(e["loc"] == ("relevance_score",) for e in errors)
+
+    def test_relevance_score_above_one_is_clamped(self):
+        """Should clamp scores above 1 (ChromaDB can exceed it)."""
+        assert SourceDocument(filename="a", relevance_score=1.5).relevance_score == 1.0
 
     def test_missing_required_fields(self):
         """Should reject creation without required fields."""
@@ -331,9 +335,9 @@ class TestSearchResult:
         )
         assert result.score == score
 
-    @pytest.mark.parametrize("score", [-0.1, 1.1, 2.0])
+    @pytest.mark.parametrize("score", [-0.1, -2.0])
     def test_score_invalid_range(self, score):
-        """Should reject score outside [0, 1]."""
+        """Should reject negative score."""
         with pytest.raises(ValidationError) as exc_info:
             SearchResult(
                 content="test",
@@ -667,8 +671,7 @@ class TestPropertyBasedSourceDocument:
 
     @given(
         filename=valid_filename(),
-        score=st.floats(min_value=-10.0, max_value=-0.001)
-        | st.floats(min_value=1.001, max_value=10.0),
+        score=st.floats(min_value=-10.0, max_value=-0.001),
     )
     def test_invalid_score_rejection(self, filename, score):
         """Should reject scores outside valid range."""

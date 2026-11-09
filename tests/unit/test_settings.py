@@ -34,8 +34,11 @@ from tests.strategies import (
 class TestLLMSettings:
     """Tests for LLM configuration settings."""
 
-    def test_default_values(self) -> None:
+    def test_default_values(self, monkeypatch) -> None:
         """Test default LLM settings (with .env ignored)."""
+        # src.api.notify's load_dotenv() copies .env into os.environ on import
+        for name in ("LLM_MODEL", "LLM_PROVIDER", "LLM_TEMPERATURE", "LLM_MAX_TOKENS"):
+            monkeypatch.delenv(name, raising=False)
         settings = LLMSettings(_env_file=None)
         assert settings.llm_model == "gpt-4"
         assert settings.llm_provider == "openai"

@@ -202,20 +202,25 @@ class TestGetServerInfo:
         assert capabilities["logging"] is True
 
 
-class TestRunStdio:
-    """Test run_stdio method."""
+class TestRunSse:
+    """Test run_sse method without binding a real socket."""
     
+    @pytest.mark.parametrize(
+        "kwargs,expected",
+        [
+            ({}, ("0.0.0.0", 8000)),
+            ({"host": "127.0.0.1", "port": 9000}, ("127.0.0.1", 9000)),
+        ],
+    )
     @pytest.mark.asyncio
-    async def test_run_stdio_not_implemented_error(self, mcp_server):
-        """Should raise NotImplementedError for SSE transport."""
-        with pytest.raises(NotImplementedError):
-            await mcp_server.run_sse()
-    
-    @pytest.mark.asyncio
-    async def test_run_sse_with_custom_host_port(self, mcp_server):
-        """Should accept custom host and port parameters."""
-        with pytest.raises(NotImplementedError):
-            await mcp_server.run_sse(host="127.0.0.1", port=9000)
+    async def test_run_sse_binds_requested_address(self, mcp_server, kwargs, expected):
+        """Should serve on the default or requested host and port."""
+        with patch("uvicorn.Config") as config, patch("uvicorn.Server") as server:
+            server.return_value.serve = AsyncMock()
+            await mcp_server.run_sse(**kwargs)
+        
+        assert (config.call_args.kwargs["host"], config.call_args.kwargs["port"]) == expected
+        server.return_value.serve.assert_awaited_once()
 
 
 class TestHandlerIntegration:

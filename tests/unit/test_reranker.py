@@ -240,7 +240,8 @@ class TestModelProperty:
 
     def test_model_lazy_loads_cross_encoder(self):
         """Should lazy load CrossEncoder on first access."""
-        with patch("sentence_transformers.CrossEncoder") as mock_cross_encoder_class:
+        with patch.dict("sys.modules", {"sentence_transformers": Mock()}) as modules:
+            mock_cross_encoder_class = modules["sentence_transformers"].CrossEncoder
             mock_model_instance = Mock()
             mock_cross_encoder_class.return_value = mock_model_instance
             
@@ -255,7 +256,8 @@ class TestModelProperty:
 
     def test_model_returns_cached_instance(self):
         """Should return cached model instance on subsequent accesses."""
-        with patch("sentence_transformers.CrossEncoder") as mock_cross_encoder_class:
+        with patch.dict("sys.modules", {"sentence_transformers": Mock()}) as modules:
+            mock_cross_encoder_class = modules["sentence_transformers"].CrossEncoder
             mock_model_instance = Mock()
             mock_cross_encoder_class.return_value = mock_model_instance
             
