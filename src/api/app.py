@@ -23,6 +23,9 @@ from src.utils.logging import get_correlation_id, get_logger, setup_logging
 
 logger = get_logger(__name__)
 
+# A batch request may carry this many max-size files
+MAX_REQUEST_FACTOR = 10
+
 
 async def _warmup() -> None:
     """Preload the chat model and BM25 index. Best effort, never fatal."""
@@ -120,6 +123,24 @@ def create_app() -> FastAPI:
             "cors_middleware_configured",
             origins=settings.api.cors_origins_list,
         )
+    
+    max_request_bytes = settings.chunking.max_file_size_mb * 1024 * 1024 * MAX_REQUEST_FACTOR
+    
+    @app.middleware("http")
+    async def reject_oversized_body(request: Request, call_next):
+        # ponytail: trusts Content-Length, so chunked bodies slip past. Cap those
+        # at the reverse proxy (client_max_body_size) if the API is exposed.
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > max_request_bytes:
+            return JSONResponse(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                content=ErrorResponse(
+                    error="PayloadTooLarge",
+                    message="Request body too large",
+                    correlation_id=get_correlation_id(),
+                ).model_dump(),
+            )
+        return await call_next(request)
     
     # Add custom middleware
     app.add_middleware(RequestLoggingMiddleware)

@@ -9,6 +9,7 @@ import io
 import shutil
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -386,6 +387,7 @@ async def search(
     },
 )
 async def ingest_document(
+    settings: SettingsDep,
     file: UploadFile = File(..., description="Document file to ingest"),
     pipeline: IngestionPipelineDep = None,
 ) -> IngestResponse:
@@ -393,6 +395,7 @@ async def ingest_document(
     Ingest a document file.
     
     Args:
+        settings: Application settings
         file: Uploaded document file
         pipeline: Ingestion pipeline dependency
         
@@ -431,13 +434,20 @@ async def ingest_document(
             },
         )
     
+    max_bytes = settings.chunking.max_file_size_mb * 1024 * 1024
+    content = await _read_capped(file, max_bytes)
+    if content is None:
+        raise ValidationError(
+            message=f"File too large: {file.filename}",
+            details={"max_file_size_mb": settings.chunking.max_file_size_mb},
+        )
+    
     # Save uploaded file to temporary location
     temp_path = None
     try:
         # Keep the real filename: it's what re-ingest replaces by, and what sources show
         temp_path = str(Path(tempfile.mkdtemp()) / Path(file.filename).name)
-        content = await file.read()
-        Path(temp_path).write_bytes(content)
+        await asyncio.to_thread(Path(temp_path).write_bytes, content)
         
         handler.logger.debug(
             "file_saved_temporarily",
@@ -548,7 +558,14 @@ async def ingest_text(
 
 
 _INGEST_EXTENSIONS = {".pdf", ".txt", ".md"}
-_ZIP_MEMBER_MAX_BYTES = 50 * 1024 * 1024
+_ZIP_MAX_MEMBERS = 500
+_ZIP_SIZE_FACTOR = 4  # a zip, and all it extracts to, may weigh this many max-size files
+
+
+async def _read_capped(upload: UploadFile, max_bytes: int) -> bytes | None:
+    """Read an upload, or return None when it is over max_bytes."""
+    data = await upload.read(max_bytes + 1)
+    return None if len(data) > max_bytes else data
 
 
 @router.post(
@@ -562,9 +579,12 @@ _ZIP_MEMBER_MAX_BYTES = 50 * 1024 * 1024
     ),
 )
 async def ingest_batch(
+    settings: SettingsDep,
     files: list[UploadFile] = File(..., description="Documents (.pdf/.txt/.md) or .zip archives"),
     pipeline: IngestionPipelineDep = None,
 ) -> list[IngestResponse]:
+    max_bytes = settings.chunking.max_file_size_mb * 1024 * 1024
+    max_zip_bytes = max_bytes * _ZIP_SIZE_FACTOR
     workdir = Path(tempfile.mkdtemp())
     results: list[IngestResponse] = []
     try:
@@ -572,25 +592,39 @@ async def ingest_batch(
         for upload in files:
             name = Path(upload.filename or "").name
             ext = Path(name).suffix.lower()
-            data = await upload.read()
-            if ext == ".zip":
+            data = await _read_capped(upload, max_zip_bytes if ext == ".zip" else max_bytes)
+            if data is None:
+                results.append(_skipped(name, "file too large"))
+            elif ext == ".zip":
                 try:
                     archive = zipfile.ZipFile(io.BytesIO(data))
                 except zipfile.BadZipFile:
                     results.append(_skipped(name, "not a valid zip file"))
                     continue
-                for member in archive.infolist():
+                extracted = 0
+                for count, member in enumerate(archive.infolist()):
+                    if count >= _ZIP_MAX_MEMBERS:
+                        results.append(_skipped(name, f"only the first {_ZIP_MAX_MEMBERS} entries were read"))
+                        break
                     # basename only (no path traversal); skip macOS "__MACOSX/._x" junk
                     member_name = Path(member.filename).name
                     if member.is_dir() or "__MACOSX" in member.filename or member_name.startswith("."):
                         continue
                     if Path(member_name).suffix.lower() not in _INGEST_EXTENSIONS:
                         results.append(_skipped(member_name, "unsupported file type"))
-                    elif member.file_size > _ZIP_MEMBER_MAX_BYTES:
+                    elif member.file_size > max_bytes:
                         results.append(_skipped(member_name, "file too large"))
+                    elif extracted + member.file_size > max_zip_bytes:
+                        results.append(_skipped(member_name, "archive too large when extracted"))
                     else:
-                        (workdir / member_name).write_bytes(archive.read(member))
-                        paths.append(workdir / member_name)
+                        extracted += member.file_size
+                        dest = workdir / member_name
+                        try:
+                            await asyncio.to_thread(lambda: dest.write_bytes(archive.read(member)))
+                        except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError):
+                            results.append(_skipped(member_name, "corrupt or encrypted zip entry"))
+                            continue
+                        paths.append(dest)
             elif ext in _INGEST_EXTENSIONS:
                 (workdir / name).write_bytes(data)
                 paths.append(workdir / name)
