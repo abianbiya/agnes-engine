@@ -125,6 +125,8 @@ class ConversationMemory(LoggerMixin):
         Returns:
             List of messages in chronological order
         """
+        self._cleanup_old_sessions()
+        
         if session_id not in self.sessions:
             # Auto-create session if it doesn't exist
             self.create_session(session_id)
@@ -288,7 +290,7 @@ class ConversationMemory(LoggerMixin):
         """
         Remove sessions that have been inactive for longer than session_timeout.
         
-        Called automatically during get_session_history.
+        Called automatically during get_session_history and get_messages.
         """
         if self.session_timeout <= 0:
             return  # Cleanup disabled

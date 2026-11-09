@@ -146,11 +146,11 @@ class TestGetMessages:
         assert messages == []
     
     def test_get_messages_nonexistent_session(self):
-        """Should raise KeyError for nonexistent session."""
+        """Should auto-create an unknown session and return no messages."""
         memory = ConversationMemory()
         
-        with pytest.raises(KeyError, match="not found"):
-            memory.get_messages("nonexistent")
+        assert memory.get_messages("nonexistent") == []
+        assert "nonexistent" in memory.list_sessions()
     
     def test_get_messages_with_content(self):
         """Should return messages after adding content."""
