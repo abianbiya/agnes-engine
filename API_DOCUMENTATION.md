@@ -157,18 +157,21 @@ Same as [Chat](#chat) endpoint.
 Streaming response with SSE format:
 
 ```
-data: Neural
+event: session
+data: {"session_id": "my-session-123"}
 
-data: networks
+data: Neural networks are computational models.
 
-data: are
+data: They learn from examples.
 
-data: computational
-
-data: models
-
-data: ...
+event: sources
+data: [{"filename": "ml.pdf", "page": 1, "section": null, "relevance_score": 0.016, "content_preview": "...", "retrieval_method": "hybrid"}]
 ```
+
+- Text arrives line by line, because citation markers are removed per line.
+- Line breaks are part of the text. Following the SSE spec, several `data:` lines in one event join with `\n`.
+- `session` always comes first. When the request had no `session_id`, this is the one to reuse for follow-ups.
+- `retrieval_method` is honoured, as in `/chat`.
 
 On error:
 ```
@@ -253,6 +256,8 @@ curl -X POST http://localhost:8080/api/v1/search \
 ---
 
 ### Ingest Document
+
+Files over `MAX_FILE_SIZE_MB` (default 50) are rejected. `/ingest/batch` reports them as skipped; a zip and its extracted content may total 4x that limit, up to 500 entries. A whole request over 10x the limit gets `413`.
 
 Upload and ingest a document file into the knowledge base.
 
