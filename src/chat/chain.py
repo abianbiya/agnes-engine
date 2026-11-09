@@ -427,6 +427,7 @@ class RAGChatChain(LoggerMixin):
         self,
         question: str,
         session_id: Optional[str] = None,
+        sources: Optional[List[SourceDocument]] = None,
     ) -> AsyncIterator[str]:
         """
         Stream chat response tokens in real-time.
@@ -434,6 +435,8 @@ class RAGChatChain(LoggerMixin):
         Args:
             question: User's question
             session_id: Session identifier. If None, a new session will be created.
+            sources: Optional list that receives the source documents once the
+                stream has finished.
             
         Yields:
             Response text chunks as they are generated
@@ -481,6 +484,9 @@ class RAGChatChain(LoggerMixin):
                 yield tail
             
             full_response = full_response.strip()
+            
+            if sources is not None:
+                sources.extend(SourceDocument.from_retrieved_doc(d) for d in retrieved_docs)
             
             # After streaming completes, add to memory
             self.memory.add_exchange(session_id, question, full_response)

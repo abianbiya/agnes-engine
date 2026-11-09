@@ -6,6 +6,7 @@ This module defines all REST API endpoints for the RAG system.
 
 import asyncio
 import io
+import json
 import shutil
 import tempfile
 import zipfile
@@ -17,13 +18,13 @@ from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from src.api.dependencies import (
-    ChatChainDep,
     IngestionPipelineDep,
     MemoryDep,
     RetrieverDep,
     SettingsDep,
     VectorStoreDep,
     create_retriever_for_method,
+    get_chat_chain_for_method,
     get_conversation_memory,
     get_settings,
     get_vectorstore,
@@ -72,6 +73,12 @@ class RouteHandlers(LoggerMixin):
 handler = RouteHandlers()
 
 
+def _sse(data: str, event: str | None = None) -> str:
+    """Format one SSE event. A newline in data needs its own data: line."""
+    head = f"event: {event}\n" if event else ""
+    return head + "".join(f"data: {line}\n" for line in data.split("\n")) + "\n"
+
+
 @router.post(
     "/chat",
     response_model=ChatResponse,
@@ -105,10 +112,6 @@ async def chat(
     Raises:
         HTTPException: If chat processing fails
     """
-    from src.chat.chain import RAGChatChain
-    from src.core.llm import get_llm
-    from src.api.dependencies import get_chat_chain_for_method
-    
     correlation_id = get_correlation_id()
     
     handler.logger.info(
@@ -210,14 +213,18 @@ async def chat(
 )
 async def chat_stream(
     request: ChatRequest,
-    chat_chain: ChatChainDep,
+    settings: SettingsDep,
+    vectorstore: VectorStoreDep,
+    memory: MemoryDep,
 ) -> StreamingResponse:
     """
     Stream chat response using Server-Sent Events.
     
     Args:
-        request: Chat request with question and optional session_id
-        chat_chain: RAG chat chain dependency
+        request: Chat request with question, optional session_id, and retrieval_method
+        settings: Application settings
+        vectorstore: Vector store manager
+        memory: Conversation memory
         
     Returns:
         StreamingResponse with SSE
@@ -233,19 +240,28 @@ async def chat_stream(
         correlation_id=correlation_id,
     )
     
+    chat_chain = get_chat_chain_for_method(
+        request.retrieval_method, settings, vectorstore
+    )
+    session_id = request.session_id or memory.create_session()
+    
     async def generate() -> AsyncIterator[str]:
         """Generate SSE events from chat stream."""
+        # Sent first, so a client can follow up even if the stream dies
+        yield _sse(json.dumps({"session_id": session_id}), event="session")
+        sources: list = []
         try:
             async for chunk in chat_chain.stream_chat(
                 question=request.question,
-                session_id=request.session_id,
+                session_id=session_id,
+                sources=sources,
             ):
-                # Send chunk as SSE event
-                yield f"data: {chunk}\n\n"
-                
+                yield _sse(chunk)
+            
+            yield _sse(json.dumps([s.to_dict() for s in sources]), event="sources")
+            
         except ChatGenerationError as e:
-            error_msg = e.message
-            yield f"data: {{\"error\": \"{error_msg}\"}}\n\n"
+            yield _sse(json.dumps({"error": e.message}))
         except Exception as e:
             handler.logger.error(
                 "chat_stream_failed",
@@ -253,7 +269,7 @@ async def chat_stream(
                 correlation_id=correlation_id,
                 exc_info=True,
             )
-            yield f"data: {{\"error\": \"Streaming failed\"}}\n\n"
+            yield _sse(json.dumps({"error": "Streaming failed"}))
     
     return StreamingResponse(
         generate(),
