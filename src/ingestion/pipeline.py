@@ -162,6 +162,10 @@ class IngestionPipeline(LoggerMixin):
                     error=error_msg
                 )
             
+            # The path may be an upload's temp file; the name is what identifies it
+            for document in documents:
+                document.metadata["source"] = path.name
+            
             self.logger.debug(
                 "Documents loaded",
                 file_path=path_str,

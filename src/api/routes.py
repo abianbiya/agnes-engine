@@ -463,7 +463,7 @@ async def ingest_document(
         response = IngestResponse(
             success=result.success,
             filename=file.filename or "unknown",
-            file_path=result.file_path,
+            file_path=file.filename,
             chunks_created=result.num_chunks_created,
             chunks_stored=result.num_chunks_stored,
             documents_loaded=result.num_documents_loaded,
@@ -636,7 +636,7 @@ async def ingest_batch(
             results.append(IngestResponse(
                 success=result.success,
                 filename=path.name,
-                file_path=result.file_path,
+                file_path=path.name,
                 chunks_created=result.num_chunks_created,
                 chunks_stored=result.num_chunks_stored,
                 documents_loaded=result.num_documents_loaded,

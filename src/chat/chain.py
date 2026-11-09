@@ -8,6 +8,7 @@ source citations, and streaming responses.
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from langchain_core.language_models import BaseChatModel
@@ -84,6 +85,8 @@ class SourceDocument:
         """
         # Extract metadata
         source = doc.metadata.get("source", "unknown")
+        # file_name, because chunks ingested through the API once stored a temp path as source
+        filename = doc.metadata.get("file_name") or Path(source).name
         page = doc.metadata.get("page")
         section = doc.metadata.get("section")
         
@@ -91,7 +94,7 @@ class SourceDocument:
         preview = doc.content[:100] + "..." if len(doc.content) > 100 else doc.content
         
         return cls(
-            filename=source,
+            filename=filename,
             page=page,
             section=section,
             relevance_score=doc.score,
