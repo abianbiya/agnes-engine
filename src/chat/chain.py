@@ -51,6 +51,16 @@ def _needs_condense(question: str) -> bool:
     return len(question.split()) < 6 or bool(_ANAPHORA.search(question))
 
 
+def _scrub_stream_line(line: str) -> Optional[str]:
+    """Scrub one streamed line. Returns None when it was nothing but a citation."""
+    if not line.strip():
+        return ""  # paragraph break
+    cleaned = strip_source_mentions(line)
+    if not cleaned:
+        return None
+    return line[: len(line) - len(line.lstrip())] + cleaned  # keep list indentation
+
+
 @dataclass
 class SourceDocument:
     """
@@ -460,8 +470,8 @@ class RAGChatChain(LoggerMixin):
                 buffer += chunk
                 while "\n" in buffer:
                     line, buffer = buffer.split("\n", 1)
-                    cleaned = strip_source_mentions(line)
-                    if cleaned:
+                    cleaned = _scrub_stream_line(line)
+                    if cleaned is not None:
                         full_response += cleaned + "\n"
                         yield cleaned + "\n"
             

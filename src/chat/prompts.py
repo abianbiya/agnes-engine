@@ -162,19 +162,35 @@ QUERY_EXPANSION_PROMPT = PromptTemplate.from_template(QUERY_EXPANSION_TEMPLATE)
 # ("upload dokumen persyaratan"), so only unmistakable citation shapes are cut.
 
 _REF_WORD = r"(?:dokumen|document|sumber|source|referensi|reference|konteks|context|kutipan|citation)"
+# "Dokumen: KTP dan KK" is a real answer; "Sumber: FAQ.txt" is a citation.
+_CITE_WORD = r"(?:sumber|source|referensi|reference|kutipan|citation)"
+_REF_NUMBER = rf"{_REF_WORD}\s*#?\s*\d+"
 
 _SCRUB_PATTERNS = [
     # [Document 1], [Dokumen 2: file.pdf], [Sumber: FAQ.txt], [Source 3]
     re.compile(rf"\[[^\]\n]*{_REF_WORD}[^\]\n]*\]", re.IGNORECASE),
     # bare footnote markers: [1], [2,3]
     re.compile(r"\[\s*\d+(?:\s*[,;-]\s*\d+)*\s*\]"),
-    # (Sumber: ...), (Document 2), (lihat dokumen X), (hal. 3), (baris 12)
-    re.compile(rf"\(\s*(?:{_REF_WORD}|lihat|see)[^)\n]*\)", re.IGNORECASE),
+    # (Sumber: ...), (Document 2), (lihat dokumen 2), (hal. 3), (baris 12)
+    # but never "(lihat menu Akademik)" or "(dokumen wajib diunggah)"
+    re.compile(
+        rf"\(\s*(?:(?:lihat\s+|see\s+)?{_REF_NUMBER}|{_REF_WORD}\s*:|(?:lihat|see)\s+{_REF_WORD}\s+(?:tersebut|above))[^)\n]*\)",
+        re.IGNORECASE,
+    ),
     re.compile(
         r"\(\s*(?:hal(?:aman)?\.?|page|baris|line|p\.)\s*\d+[^)\n]*\)", re.IGNORECASE
     ),
-    # "Dokumen 1", "Document 2:" used as a label
-    re.compile(rf"\b{_REF_WORD}\s*#?\s*\d+\s*:?", re.IGNORECASE),
+    # "Menurut Dokumen 1," used as an attribution
+    re.compile(
+        rf"\b(?:menurut|berdasarkan|sesuai|pada|dalam|according to|from|in)\s+{_REF_NUMBER}\b,?\s*",
+        re.IGNORECASE,
+    ),
+    # "Dokumen 2:" or "Dokumen 2 menyebutkan" used as a label, but never
+    # a quantity like "dokumen 2 lembar"
+    re.compile(
+        rf"\b{_REF_NUMBER}\s*(?::|(?=\s(?:menyebutkan|menyatakan|menjelaskan|says|states|mentions)\b))\s*",
+        re.IGNORECASE,
+    ),
     # "pada baris 12", "di halaman 3", "on line 45"
     re.compile(
         r"\b(?:pada|di|dari|on|in|at)\s+(?:baris|line|hal(?:aman)?\.?|page)\s*\d+\b",
@@ -186,7 +202,7 @@ _SCRUB_PATTERNS = [
         re.IGNORECASE,
     ),
     # whole line that is nothing but a citation: "Sumber: FAQ.txt"
-    re.compile(rf"^\s*{_REF_WORD}\s*:.*$", re.IGNORECASE | re.MULTILINE),
+    re.compile(rf"^\s*{_CITE_WORD}\s*:.*$", re.IGNORECASE | re.MULTILINE),
     # "Informasi ini tersedia di dokumen ...", "informasi tersebut terdapat pada konteks ..."
     re.compile(
         rf"\b(?:informasi|jawaban|hal)\s+(?:ini|tersebut|itu)\s+(?:tersedia|terdapat|dijelaskan|disebutkan|tercantum|diambil|berasal)[^.\n]*\b{_REF_WORD}\b[^.\n]*\.?",
@@ -195,7 +211,7 @@ _SCRUB_PATTERNS = [
 ]
 
 _LEFTOVER_PUNCT = re.compile(r"[ \t]*([,.;:])(?=[ \t]*[,.;:])")
-_MULTI_SPACE = re.compile(r"[ \t]{2,}")
+_MULTI_SPACE = re.compile(r"(?<=\S)[ \t]{2,}")  # not leading: list indentation
 _MULTI_BLANK = re.compile(r"\n{3,}")
 
 
