@@ -229,7 +229,7 @@ class RAGChatChain(LoggerMixin):
         # Main RAG chain
         # Use RunnableLambda with afunc for async retrieval
         async def retrieve_context(x: Dict[str, Any]) -> str:
-            return await self._retrieve_and_format(x["standalone_question"])
+            return await self._retrieve_and_format(x["standalone_question"], x["retrieved_docs"])
         
         rag_chain = (
             RunnablePassthrough.assign(
@@ -294,7 +294,9 @@ class RAGChatChain(LoggerMixin):
         
         return expanded
     
-    async def _retrieve_and_format(self, query: str) -> str:
+    async def _retrieve_and_format(
+        self, query: str, retrieved_docs: List[RetrievedDocument]
+    ) -> str:
         """
         Retrieve documents and format them for context.
         
@@ -303,6 +305,8 @@ class RAGChatChain(LoggerMixin):
         
         Args:
             query: Search query
+            retrieved_docs: Per-call list that receives the documents. The chain
+                is shared between requests, so they cannot live on self.
             
         Returns:
             Formatted context string
@@ -323,8 +327,7 @@ class RAGChatChain(LoggerMixin):
             for doc in docs
         ]
         
-        # Store docs for later source extraction
-        self._last_retrieved_docs = docs
+        retrieved_docs.extend(docs)
         
         formatted_context = format_docs_for_context(lc_docs)
         
@@ -364,9 +367,11 @@ class RAGChatChain(LoggerMixin):
         chat_history = self.memory.get_messages(session_id)
         
         # Prepare input
+        retrieved_docs: List[RetrievedDocument] = []
         chain_input = {
             "question": question,
             "chat_history": chat_history,
+            "retrieved_docs": retrieved_docs,
         }
         
         # Invoke chain
@@ -375,8 +380,7 @@ class RAGChatChain(LoggerMixin):
             
             # Extract sources from retrieved documents
             sources = [
-                SourceDocument.from_retrieved_doc(doc)
-                for doc in getattr(self, "_last_retrieved_docs", [])
+                SourceDocument.from_retrieved_doc(doc) for doc in retrieved_docs
             ]
             
             # Add exchange to memory
@@ -435,9 +439,11 @@ class RAGChatChain(LoggerMixin):
         chat_history = self.memory.get_messages(session_id)
         
         # Prepare input
+        retrieved_docs: List[RetrievedDocument] = []
         chain_input = {
             "question": question,
             "chat_history": chat_history,
+            "retrieved_docs": retrieved_docs,
         }
         
         # Stream response.
@@ -480,16 +486,6 @@ class RAGChatChain(LoggerMixin):
                 exc_info=True,
             )
             raise
-    
-    def get_sources(self) -> List[SourceDocument]:
-        """
-        Get sources from the last retrieval.
-        
-        Returns:
-            List of source documents from last chat invocation
-        """
-        docs = getattr(self, "_last_retrieved_docs", [])
-        return [SourceDocument.from_retrieved_doc(doc) for doc in docs]
     
     def clear_session(self, session_id: str) -> None:
         """
@@ -542,7 +538,7 @@ class SimpleRAGChain(LoggerMixin):
         
         # Use RunnableLambda with afunc for async retrieval
         async def retrieve_context(x: Dict[str, Any]) -> str:
-            return await self._retrieve_and_format(x["question"])
+            return await self._retrieve_and_format(x["question"], x["retrieved_docs"])
         
         chain = (
             RunnableParallel({
@@ -556,12 +552,14 @@ class SimpleRAGChain(LoggerMixin):
         
         return chain
     
-    async def _retrieve_and_format(self, query: str) -> str:
+    async def _retrieve_and_format(
+        self, query: str, retrieved_docs: List[RetrievedDocument]
+    ) -> str:
         """Retrieve and format documents."""
         # Use the async retrieve method - handles MMR internally
         docs = await self.retriever.retrieve(query)
         
-        self._last_retrieved_docs = docs
+        retrieved_docs.extend(docs)
         
         from langchain_core.documents import Document
         lc_docs = [
@@ -587,13 +585,15 @@ class SimpleRAGChain(LoggerMixin):
         )
         
         try:
+            retrieved_docs: List[RetrievedDocument] = []
             answer = strip_source_mentions(
-                await self.chain.ainvoke({"question": question})
+                await self.chain.ainvoke(
+                    {"question": question, "retrieved_docs": retrieved_docs}
+                )
             )
             
             sources = [
-                SourceDocument.from_retrieved_doc(doc)
-                for doc in getattr(self, "_last_retrieved_docs", [])
+                SourceDocument.from_retrieved_doc(doc) for doc in retrieved_docs
             ]
             
             response = ChatResponse(

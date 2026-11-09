@@ -138,7 +138,7 @@ def mock_retriever():
     retriever = MagicMock()
     
     # Mock search results
-    retriever.search.return_value = [
+    retriever.retrieve = AsyncMock(return_value=[
         RetrievedDocument(
             content="Python is a programming language.",
             metadata={"source": "python_guide.txt", "page": 1},
@@ -151,9 +151,7 @@ def mock_retriever():
             score=0.87,
             source="python_basics.txt",
         ),
-    ]
-    
-    retriever.mmr_search.return_value = retriever.search.return_value
+    ])
     
     return retriever
 
@@ -234,7 +232,7 @@ class TestRAGChatChainChat:
         )
         
         # Verify retriever was called
-        mock_retriever.search.assert_called_once()
+        mock_retriever.retrieve.assert_called_once()
     
     @pytest.mark.asyncio
     async def test_chat_adds_to_memory(self, mock_llm, mock_retriever, mock_memory):
@@ -260,27 +258,6 @@ class TestRAGChatChainChat:
         assert messages[0].content == "Test question"
     
     @pytest.mark.asyncio
-    async def test_chat_with_mmr(self, mock_llm, mock_retriever, mock_memory):
-        """Should use MMR when enabled."""
-        chain = RAGChatChain(
-            llm=mock_llm,
-            retriever=mock_retriever,
-            memory=mock_memory,
-            use_mmr=True,
-        )
-        
-        session_id = mock_memory.create_session()
-        
-        await chain.chat(
-            question="Test",
-            session_id=session_id,
-        )
-        
-        # Verify MMR was used
-        mock_retriever.mmr_search.assert_called_once()
-        mock_retriever.search.assert_not_called()
-    
-    @pytest.mark.asyncio
     async def test_chat_handles_errors(self, mock_llm, mock_retriever, mock_memory):
         """Should handle and log errors during chat."""
         chain = RAGChatChain(
@@ -292,7 +269,7 @@ class TestRAGChatChainChat:
         session_id = mock_memory.create_session()
         
         # Mock the retriever to raise an error
-        mock_retriever.search.side_effect = Exception("Test error")
+        mock_retriever.retrieve.side_effect = Exception("Test error")
         
         with pytest.raises(Exception, match="Test error"):
             await chain.chat(
@@ -351,30 +328,6 @@ class TestRAGChatChainStreamChat:
 
 class TestRAGChatChainMethods:
     """Test additional RAG chain methods."""
-    
-    def test_get_sources_returns_last_sources(self, mock_llm, mock_retriever, mock_memory):
-        """Should return sources from last retrieval."""
-        chain = RAGChatChain(
-            llm=mock_llm,
-            retriever=mock_retriever,
-            memory=mock_memory,
-        )
-        
-        # Simulate retrieval by setting _last_retrieved_docs
-        chain._last_retrieved_docs = [
-            RetrievedDocument(
-                content="Test",
-                metadata={"source": "test.txt"},
-                score=0.9,
-                source="test.txt",
-            )
-        ]
-        
-        sources = chain.get_sources()
-        
-        assert len(sources) == 1
-        assert isinstance(sources[0], SourceDocument)
-        assert sources[0].filename == "test.txt"
     
     def test_clear_session_clears_memory(self, mock_llm, mock_retriever, mock_memory):
         """Should clear session from memory."""
@@ -447,21 +400,7 @@ class TestSimpleRAGChainAsk:
         
         await chain.ask("Test question")
         
-        mock_retriever.search.assert_called_once()
-    
-    @pytest.mark.asyncio
-    async def test_ask_with_mmr(self, mock_llm, mock_retriever):
-        """Should use MMR when enabled."""
-        chain = SimpleRAGChain(
-            llm=mock_llm,
-            retriever=mock_retriever,
-            use_mmr=True,
-        )
-        
-        await chain.ask("Test question")
-        
-        mock_retriever.mmr_search.assert_called_once()
-        mock_retriever.search.assert_not_called()
+        mock_retriever.retrieve.assert_called_once()
     
     @pytest.mark.asyncio
     async def test_ask_handles_errors(self, mock_llm, mock_retriever):
@@ -472,41 +411,7 @@ class TestSimpleRAGChainAsk:
         )
         
         # Mock the retriever to raise an error
-        mock_retriever.search.side_effect = Exception("Test error")
+        mock_retriever.retrieve.side_effect = Exception("Test error")
         
         with pytest.raises(Exception, match="Test error"):
             await chain.ask("Test question")
-
-
-@pytest.mark.parametrize(
-    "use_mmr,expected_method",
-    [
-        (False, "search"),
-        (True, "mmr_search"),
-    ],
-)
-@pytest.mark.asyncio
-async def test_retrieval_method_selection_parametrized(
-    use_mmr, expected_method, mock_llm, mock_retriever, mock_memory
-):
-    """Test that correct retrieval method is used based on use_mmr flag."""
-    chain = RAGChatChain(
-        llm=mock_llm,
-        retriever=mock_retriever,
-        memory=mock_memory,
-        use_mmr=use_mmr,
-    )
-    
-    session_id = mock_memory.create_session()
-    
-    await chain.chat(
-        question="Test",
-        session_id=session_id,
-    )
-    
-    if expected_method == "search":
-        mock_retriever.search.assert_called_once()
-        mock_retriever.mmr_search.assert_not_called()
-    else:
-        mock_retriever.mmr_search.assert_called_once()
-        mock_retriever.search.assert_not_called()
