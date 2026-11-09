@@ -151,7 +151,7 @@ class IngestionPipeline(LoggerMixin):
         try:
             # Step 1: Load documents
             self.logger.debug("Loading documents", file_path=path_str)
-            documents = self.loader_factory.load(path)
+            documents = await asyncio.to_thread(self.loader_factory.load, path)
             
             if not documents:
                 error_msg = "No documents loaded from file"
@@ -170,7 +170,7 @@ class IngestionPipeline(LoggerMixin):
             
             # Step 2: Chunk documents
             self.logger.debug("Chunking documents", file_path=path_str)
-            chunks = self.chunker.chunk_documents(documents)
+            chunks = await asyncio.to_thread(self.chunker.chunk_documents, documents)
             
             if not chunks:
                 error_msg = "No chunks created from documents"

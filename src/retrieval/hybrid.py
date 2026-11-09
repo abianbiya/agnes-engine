@@ -193,7 +193,8 @@ class HybridRetriever(LoggerMixin):
         
         if not is_semantic_only:
             await self._ensure_bm25_loaded()
-            bm25_results = self._bm25_search(query)
+            # Scores the whole corpus: CPU-bound
+            bm25_results = await asyncio.to_thread(self._bm25_search, query)
             self.logger.info(
                 "BM25 search results",
                 query=query,

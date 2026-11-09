@@ -203,7 +203,7 @@ class VectorStoreManager(LoggerMixin):
             True if healthy, False otherwise.
         """
         try:
-            heartbeat = self.client.heartbeat()
+            heartbeat = await asyncio.to_thread(lambda: self.client.heartbeat())
             is_healthy = heartbeat is not None
             self.logger.info("health_check", healthy=is_healthy)
             return is_healthy
@@ -248,16 +248,20 @@ class VectorStoreManager(LoggerMixin):
                 batch = documents[start:start + EMBED_BATCH_SIZE]
                 batch_ids = ids[start:start + EMBED_BATCH_SIZE] if ids else None
                 try:
-                    result_ids += self.vectorstore.add_documents(
-                        documents=batch, **({"ids": batch_ids} if batch_ids else {})
+                    result_ids += await asyncio.to_thread(
+                        self.vectorstore.add_documents,
+                        documents=batch,
+                        **({"ids": batch_ids} if batch_ids else {}),
                     )
                     continue
                 except Exception as e:
                     self.logger.warning("embed_batch_failed_retrying_singly", start=start, error=str(e))
                 for i, doc in enumerate(batch):
                     try:
-                        result_ids += self.vectorstore.add_documents(
-                            documents=[doc], **({"ids": [batch_ids[i]]} if batch_ids else {})
+                        result_ids += await asyncio.to_thread(
+                            self.vectorstore.add_documents,
+                            documents=[doc],
+                            **({"ids": [batch_ids[i]]} if batch_ids else {}),
                         )
                     except Exception as e:
                         last_error = e
@@ -421,7 +425,8 @@ class VectorStoreManager(LoggerMixin):
 
     async def get_ids(self, where: dict) -> list[str]:
         """IDs of stored chunks whose metadata matches `where`, e.g. {"file_name": "a.md"}."""
-        return self.vectorstore.get(where=where, include=[])["ids"]
+        result = await asyncio.to_thread(self.vectorstore.get, where=where, include=[])
+        return result["ids"]
 
     async def delete_documents(self, ids: list[str]) -> None:
         """
@@ -436,7 +441,7 @@ class VectorStoreManager(LoggerMixin):
         self.logger.info("deleting_documents", count=len(ids))
 
         try:
-            self.vectorstore.delete(ids=ids)
+            await asyncio.to_thread(self.vectorstore.delete, ids=ids)
             self.logger.info("documents_deleted", count=len(ids))
 
         except Exception as e:
@@ -458,7 +463,7 @@ class VectorStoreManager(LoggerMixin):
         )
 
         try:
-            self.client.delete_collection(name=self.settings.collection)
+            await asyncio.to_thread(self.client.delete_collection, name=self.settings.collection)
             self._collection = None
             self._vectorstore = None
             self.logger.info("collection_deleted")

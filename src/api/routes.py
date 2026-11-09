@@ -4,6 +4,7 @@ FastAPI routes for the RAG chatbot API.
 This module defines all REST API endpoints for the RAG system.
 """
 
+import asyncio
 import io
 import shutil
 import tempfile
@@ -721,7 +722,7 @@ async def list_documents(
     
     try:
         # Get documents from vectorstore
-        doc_list = vectorstore.list_documents()
+        doc_list = await asyncio.to_thread(vectorstore.list_documents)
         
         # Convert to response format
         documents = [
@@ -883,7 +884,7 @@ async def clear_collection(
     
     try:
         # Get current count
-        count = vectorstore.get_collection_count()
+        count = await asyncio.to_thread(vectorstore.get_collection_count)
         
         # Delete collection
         await vectorstore.delete_collection()
