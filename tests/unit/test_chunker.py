@@ -328,7 +328,8 @@ class TestPropertyBasedChunking:
     """Property-based tests using Hypothesis."""
     
     @given(
-        text=st.text(min_size=1, max_size=5000),
+        # Whitespace-only text rightly yields no chunks, so it can't satisfy ">= 1".
+        text=st.text(min_size=1, max_size=5000).filter(str.strip),
         chunk_size=st.integers(min_value=50, max_value=1000),
     )
     def test_chunking_preserves_content(self, text, chunk_size):
