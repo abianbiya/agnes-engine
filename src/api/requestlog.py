@@ -76,7 +76,7 @@ def record(
     *,
     session_id: Optional[str] = None,
     user: Optional[dict] = None,
-    lane: str = "rag",
+    lane: Optional[str] = None,
     method: Optional[str] = None,
     sources: Iterable[Any] = (),
     tool_calls: Optional[list] = None,
@@ -87,6 +87,8 @@ def record(
     """Insert one row. sources are chain SourceDocuments (anything with to_dict)."""
     sources = [s.to_dict() if hasattr(s, "to_dict") else s for s in sources]
     scores = [s.get("relevance_score") for s in sources if s.get("relevance_score") is not None]
+    if lane is None:
+        lane = "faq" if any(s.get("retrieval_method") == "faq" for s in sources) else "rag"
     row = (
         datetime.now(timezone.utc).isoformat(timespec="seconds"),
         session_id,

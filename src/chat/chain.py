@@ -6,6 +6,7 @@ using LangChain Expression Language (LCEL) with support for conversation history
 source citations, and streaming responses.
 """
 
+import asyncio
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +30,7 @@ from src.chat.prompts import (
     format_docs_for_context,
     strip_source_mentions,
 )
+from src.retrieval.faq import FAQMatch, FAQMatcher
 from src.retrieval.retriever import RAGRetriever, RetrievedDocument
 from src.utils.logging import LoggerMixin
 
@@ -112,6 +114,17 @@ class SourceDocument:
             retrieval_method=getattr(doc, "retrieval_method", "semantic"),
         )
     
+    @classmethod
+    def from_faq(cls, match: FAQMatch) -> "SourceDocument":
+        answer = match.entry.answer
+        return cls(
+            filename=match.entry.source,
+            section=match.entry.question,
+            relevance_score=match.score,
+            content_preview=answer[:100] + "..." if len(answer) > 100 else answer,
+            retrieval_method="faq",
+        )
+    
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary representation."""
         return {
@@ -173,6 +186,7 @@ class RAGChatChain(LoggerMixin):
         retriever: RAGRetriever,
         memory: ConversationMemory,
         use_mmr: bool = False,
+        faq: Optional[FAQMatcher] = None,
     ):
         """
         Initialize RAG chat chain.
@@ -182,6 +196,7 @@ class RAGChatChain(LoggerMixin):
             retriever: RAG retriever for document search
             memory: Conversation memory manager
             use_mmr: Whether to use MMR for diverse results (default: False)
+            faq: FAQ fast path; a confident match is answered verbatim, skipping RAG
         """
         super().__init__()
         
@@ -189,6 +204,7 @@ class RAGChatChain(LoggerMixin):
         self.retriever = retriever
         self.memory = memory
         self.use_mmr = use_mmr
+        self.faq = faq
         self.chain = self._build_chain()
         
         self.logger.info(
@@ -264,48 +280,22 @@ class RAGChatChain(LoggerMixin):
         
         return rag_chain
     
-    def _simple_expand_query(self, query: str) -> str:
-        """
-        Simple keyword-based query expansion without LLM.
-        
-        This is more reliable than LLM-based expansion which can produce
-        conversational responses instead of expanded queries.
-        
-        Args:
-            query: Original search query
-            
-        Returns:
-            Expanded query with synonyms and related terms
-        """
-        # Keyword expansions for common Indonesian academic terms
-        # Key insight: include phrases that appear in source documents
-        expansions = {
-            "rektor": "rektor rector dipimpin pemimpin pimpinan universitas terkemuka",
-            "unnes": "unnes UNNES Universitas Negeri Semarang universitas terkemuka Indonesia",
-            "biaya": "biaya UKT SPP uang kuliah tunggal tarif pembayaran",
-            "kuliah": "kuliah studi belajar pendidikan akademik",
-            "dosen": "dosen pengajar guru besar lecturer profesor",
-            "fakultas": "fakultas jurusan prodi program studi",
-            "mahasiswa": "mahasiswa siswa pelajar student calon",
-            "beasiswa": "beasiswa bantuan scholarship financial aid",
-            "pendaftaran": "pendaftaran daftar registrasi admission seleksi",
-            "jurusan": "jurusan prodi program studi departemen",
-            "akreditasi": "akreditasi akred accreditation peringkat",
-            "visi": "visi misi tujuan goal vision mission",
-            "sejarah": "sejarah history didirikan founded awalnya",
-            "alamat": "alamat lokasi address location kampus",
-            "kontak": "kontak contact telepon email phone",
-            "siapa": "siapa who profil tentang",
-        }
-        
-        query_lower = query.lower()
-        expanded = query
-        
-        for key, expansion in expansions.items():
-            if key in query_lower:
-                expanded += " " + expansion
-        
-        return expanded
+    async def _faq_hit(
+        self, question: str, chat_history: List[BaseMessage]
+    ) -> Optional[FAQMatch]:
+        """A confident FAQ match, or None to use RAG. Never raises."""
+        # A follow-up ("kalau yang S2?") only makes sense with the history,
+        # which the condensing step in the RAG lane resolves.
+        if self.faq is None or (chat_history and _needs_condense(question)):
+            return None
+        try:
+            hit = await asyncio.to_thread(self.faq.match, question)
+        except Exception as e:
+            self.logger.warning("faq_match_failed", error=str(e))
+            return None
+        if hit:
+            self.logger.info("faq_hit", score=round(hit.score, 4), question=hit.entry.question[:80])
+        return hit
     
     async def _retrieve_and_format(
         self, query: str, retrieved_docs: List[RetrievedDocument]
@@ -378,6 +368,16 @@ class RAGChatChain(LoggerMixin):
         
         # Get conversation history
         chat_history = self.memory.get_messages(session_id)
+        
+        hit = await self._faq_hit(question, chat_history)
+        if hit:
+            self.memory.add_exchange(session_id, question, hit.entry.answer)
+            return ChatResponse(
+                answer=hit.entry.answer,
+                sources=[SourceDocument.from_faq(hit)],
+                session_id=session_id,
+                metadata={"lane": "faq", "faq_score": round(hit.score, 4)},
+            )
         
         # Prepare input
         retrieved_docs: List[RetrievedDocument] = []
@@ -453,6 +453,14 @@ class RAGChatChain(LoggerMixin):
         
         # Get conversation history
         chat_history = self.memory.get_messages(session_id)
+        
+        hit = await self._faq_hit(question, chat_history)
+        if hit:
+            if sources is not None:
+                sources.append(SourceDocument.from_faq(hit))
+            self.memory.add_exchange(session_id, question, hit.entry.answer)
+            yield hit.entry.answer
+            return
         
         # Prepare input
         retrieved_docs: List[RetrievedDocument] = []

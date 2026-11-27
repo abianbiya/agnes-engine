@@ -32,6 +32,10 @@ async def _warmup() -> None:
     try:
         from src.api.dependencies import get_llm_cached, get_retriever_for_warmup
 
+        from src.api.dependencies import get_faq_matcher
+
+        # Reranker load is ~10s of blocking work; keep it off the event loop.
+        await asyncio.to_thread(get_faq_matcher)
         await get_llm_cached().ainvoke("ok")
         await get_retriever_for_warmup()._ensure_bm25_loaded()
         logger.info("warmup_completed")

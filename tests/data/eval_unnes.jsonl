@@ -6,7 +6,7 @@
 {"q": "cek progres pengaduan yang sudah saya kirim", "expect": ["Bagaimana cara menelusuri aduan saya"]}
 {"q": "visi misi kampus ini apa", "expect": ["Apa Visi dan Misi UNNES"]}
 {"q": "mau ganti biodata di sistem", "expect": ["Mengubah biodata mahasiswa"]}
-{"q": "lupa password email kampus", "expect": ["reset password email mahasiswa"]}
+{"q": "lupa password email kampus", "expect": ["reset password email mahasiswa", "Saya lupa kata sandi/ password email"]}
 {"q": "cara ambil mata kuliah semester ini", "expect": ["Bagaimana cara mengisi KRS"]}
 {"q": "kok tiba-tiba nilaiku jadi E", "expect": ["Mengapa nilai saya tiba-tiba menjadi E"]}
 {"q": "nama saya tidak ada di peserta mulang padahal KRS sudah diambil", "expect": ["sudah ambil KRS tapi tidak muncul"]}

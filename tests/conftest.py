@@ -166,6 +166,14 @@ def sample_chat_history() -> list[tuple[str, str]]:
 
 
 @pytest.fixture(autouse=True)
+def no_faq_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chains built in tests skip the FAQ fast path (it loads a 2GB reranker)."""
+    from src.api import dependencies
+
+    monkeypatch.setattr(dependencies, "get_faq_matcher", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def isolated_request_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Keep every test's request log out of data/requests.db."""
     from src.api import requestlog

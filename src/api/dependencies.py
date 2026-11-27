@@ -6,6 +6,7 @@ RAG system components into API route handlers.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Union
 
 from fastapi import Depends
@@ -20,8 +21,10 @@ from src.core.vectorstore import VectorStoreManager
 from src.ingestion.chunker import TextChunker
 from src.ingestion.loader import DocumentLoaderFactory
 from src.ingestion.pipeline import IngestionPipeline
-from src.retrieval.retriever import RAGRetriever
+from src.retrieval.faq import FAQMatcher, Synonyms, load_entries
 from src.retrieval.hybrid import HybridRAGRetriever
+from src.retrieval.reranker import Reranker
+from src.retrieval.retriever import RAGRetriever
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -276,6 +279,31 @@ def get_chat_chain_for_method(
     )
 
 
+@lru_cache()
+def get_faq_matcher() -> FAQMatcher | None:
+    """FAQ fast path, or None when disabled or its reranker can't load."""
+    settings = get_settings().retrieval
+    if not settings.faq_enabled:
+        return None
+    try:
+        faq_dir = Path(settings.faq_dir)
+        entries = load_entries(settings.faq_sources, faq_dir / "paraphrases.json")
+        # Loaded here, so a missing model disables the fast path once instead
+        # of failing every request.
+        model = Reranker(model_name=settings.reranker_model).model
+        matcher = FAQMatcher(
+            entries,
+            model.predict,
+            settings.faq_threshold,
+            Synonyms.load(faq_dir / "abbreviations.json"),
+        )
+    except Exception as e:
+        logger.warning("faq_disabled", error=str(e))
+        return None
+    logger.info("faq_ready", entries=len(entries), threshold=settings.faq_threshold)
+    return matcher
+
+
 @lru_cache(maxsize=16)
 def _build_chat_chain(
     retriever: Union[RAGRetriever, HybridRAGRetriever],
@@ -287,6 +315,7 @@ def _build_chat_chain(
         retriever=retriever,
         memory=memory,
         use_mmr=use_mmr,
+        faq=get_faq_matcher(),
     )
 
     logger.info(

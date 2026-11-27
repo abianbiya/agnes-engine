@@ -227,8 +227,28 @@ class RetrievalSettings(BaseSettings):
         description="Use reranking",
     )
     reranker_model: str = Field(
-        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
-        description="Reranker model",
+        default="BAAI/bge-reranker-v2-m3",
+        description="Cross-encoder reranker (multilingual; the FAQ fast path scores with it)",
+    )
+    faq_enabled: bool = Field(
+        default=True,
+        description="Answer close FAQ matches verbatim before running RAG",
+    )
+    faq_threshold: float = Field(
+        # 2026-11-27, 42 golden + 16 negative questions, no paraphrases yet:
+        # 0.5 -> 29/41 answered verbatim, 0 wrong; lowest wrong fire was < 0.4.
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Reranker score at or above which the FAQ answer is returned (tune with scripts/eval_faq.py)",
+    )
+    faq_sources: str = Field(
+        default="documents/unnes/*.txt",
+        description="Glob of files holding '### Question:' / 'Answer:' blocks",
+    )
+    faq_dir: str = Field(
+        default="documents/faq",
+        description="Holds paraphrases.json and abbreviations.json",
     )
 
 

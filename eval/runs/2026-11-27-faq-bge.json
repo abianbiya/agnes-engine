@@ -1,0 +1,518 @@
+{
+  "ts": "2026-11-27T07:14:35+00:00",
+  "reranker": "BAAI/bge-reranker-v2-m3",
+  "entries": 176,
+  "sweep": [
+    {
+      "threshold": 0.3,
+      "right": 34,
+      "wrong": 2
+    },
+    {
+      "threshold": 0.4,
+      "right": 32,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.5,
+      "right": 29,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.6,
+      "right": 28,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.7,
+      "right": 26,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.8,
+      "right": 23,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.85,
+      "right": 20,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.9,
+      "right": 18,
+      "wrong": 0
+    },
+    {
+      "threshold": 0.95,
+      "right": 16,
+      "wrong": 0
+    }
+  ],
+  "cases": [
+    {
+      "q": "ALT di unnes itu unit apa sih",
+      "kind": "answerable",
+      "score": 0.9661857485771179,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Apa Admisi dan Layanan Terpadu (ALT)?"
+    },
+    {
+      "q": "status berkas kelulusan saya merah terus",
+      "kind": "answerable",
+      "score": 0.9860675930976868,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "verifikasi berkas kelulusan masih merah"
+    },
+    {
+      "q": "saya telat finalisasi datapokok, sudah lewat batas waktu",
+      "kind": "answerable",
+      "score": 0.8282247185707092,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana jika belum melakukan finalisasi datapokok sampai batas waktu pengisian?"
+    },
+    {
+      "q": "data saya ternyata salah padahal sudah difinalisasi",
+      "kind": "answerable",
+      "score": 0.9915575981140137,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana jika sudah melakukan finalisasi tapi masih ada kesalahan data?"
+    },
+    {
+      "q": "gimana tahu titik lokasi rumah sudah kesimpan",
+      "kind": "answerable",
+      "score": 0.9957648515701294,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana membedakan lokasi rumah sudah tersimpan atau belum?"
+    },
+    {
+      "q": "cek progres pengaduan yang sudah saya kirim",
+      "kind": "answerable",
+      "score": 0.0039303600788116455,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Di Sikadu mata kuliah saya muncul keterangan belum ditempuh padahal sudah ditempuh dan sudah ada nilainya di riwayat akademik"
+    },
+    {
+      "q": "visi misi kampus ini apa",
+      "kind": "answerable",
+      "score": 0.10193145275115967,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Apa Visi dan Misi UNNES?"
+    },
+    {
+      "q": "mau ganti biodata di sistem",
+      "kind": "answerable",
+      "score": 0.7925626039505005,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Mengubah biodata mahasiswa"
+    },
+    {
+      "q": "lupa password email kampus",
+      "kind": "answerable",
+      "score": 0.9297268986701965,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Saya lupa kata sandi/ password email."
+    },
+    {
+      "q": "cara ambil mata kuliah semester ini",
+      "kind": "answerable",
+      "score": 0.26202306151390076,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara mengisi KRS/ RS/ Rencana Studi/ mengambil mata kuliah?"
+    },
+    {
+      "q": "kok tiba-tiba nilaiku jadi E",
+      "kind": "answerable",
+      "score": 0.9998645782470703,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Mengapa nilai saya tiba-tiba menjadi E?"
+    },
+    {
+      "q": "nama saya tidak ada di peserta mulang padahal KRS sudah diambil",
+      "kind": "answerable",
+      "score": 0.9980650544166565,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Mengapa saya sudah ambil KRS tapi tidak muncul di daftar peserta mulang?"
+    },
+    {
+      "q": "nilai rata-rata minimal biar bisa masuk unnes berapa",
+      "kind": "answerable",
+      "score": 0.9995200634002686,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Berapakah nilai rata-rata minimum untuk masuk UNNES?"
+    },
+    {
+      "q": "mau pindah bank untuk pembayaran",
+      "kind": "answerable",
+      "score": 0.9806360602378845,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Saya mau mengganti pilihan bank"
+    },
+    {
+      "q": "jenis status mahasiswa ada apa saja",
+      "kind": "answerable",
+      "score": 0.41185691952705383,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "apa saja status mahasiswa di UNNES?"
+    },
+    {
+      "q": "print kwitansi bayar ukt",
+      "kind": "answerable",
+      "score": 0.6068162322044373,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara mencetak bukti pembayaran UKT/SPI/BPT"
+    },
+    {
+      "q": "otp nggak masuk ke email saya",
+      "kind": "answerable",
+      "score": 0.840980052947998,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Kode OTP tidak terkirim ke email"
+    },
+    {
+      "q": "telegram gagal diinstall di hp",
+      "kind": "answerable",
+      "score": 0.9769836068153381,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Saya tidak dapat install Telegram"
+    },
+    {
+      "q": "sks itu artinya apa",
+      "kind": "answerable",
+      "score": 0.711873471736908,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "apa yang dimaksud sks?"
+    },
+    {
+      "q": "rumah tidak pakai listrik PLN, harus upload apa",
+      "kind": "answerable",
+      "score": 0.841614842414856,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Jika tidak berlangganan listrik, air dan/atau telepon, dokumen apa yang harus diunggah?"
+    },
+    {
+      "q": "judul skripsi saya di wisuda keliru",
+      "kind": "answerable",
+      "score": 0.9969634413719177,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Judul di laman wisuda salah"
+    },
+    {
+      "q": "data sudah disimpan tapi hilang pas dibuka lagi",
+      "kind": "answerable",
+      "score": 0.9998133778572083,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana jika sudah mengisi data dan sudah disimpan tapi saat dibuka kembali datanya hilang?"
+    },
+    {
+      "q": "bisa dapat windows gratis dari kampus?",
+      "kind": "answerable",
+      "score": 0.004088251851499081,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana mendapatkan lisensi windows?"
+    },
+    {
+      "q": "gabung channel telegram student info",
+      "kind": "answerable",
+      "score": 0.6091318130493164,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara join telegram UNNES Student Info"
+    },
+    {
+      "q": "nilai di sikadu muncul tanda tanya",
+      "kind": "answerable",
+      "score": 0.9485589861869812,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Mengapa nilai saya di sikadu tanda tanya?"
+    },
+    {
+      "q": "minta legalisir akreditasi kampus",
+      "kind": "answerable",
+      "score": 0.869872510433197,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara mendapatkan legalisir sertifikat Akreditasi Perguruan Tinggi?"
+    },
+    {
+      "q": "bayar ukt lewat mana",
+      "kind": "answerable",
+      "score": 0.48922398686408997,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara membayar UKT/ BKT/ SPI?"
+    },
+    {
+      "q": "nomor VA ukt tidak muncul di datapokok",
+      "kind": "answerable",
+      "score": 0.9935376048088074,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Nomor Virtual Account (VA) tidak muncul"
+    },
+    {
+      "q": "saya masih nunggak bayar kuliah",
+      "kind": "answerable",
+      "score": 0.004870619159191847,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Di Sikadu mata kuliah saya muncul keterangan belum ditempuh padahal sudah ditempuh dan sudah ada nilainya di riwayat akademik"
+    },
+    {
+      "q": "ajukan subdomain unnes untuk organisasi",
+      "kind": "answerable",
+      "score": 0.8623042702674866,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara mengajuan situs/ hosting dan subdomain UNNES?"
+    },
+    {
+      "q": "boleh pindah jurusan tidak",
+      "kind": "answerable",
+      "score": 0.9647742509841919,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Apakah bisa mengajukan pindah prodi? Syaratnya apa saja?"
+    },
+    {
+      "q": "mau cuti semester depan",
+      "kind": "answerable",
+      "score": 0.3448602855205536,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Prosedur cuti kuliah"
+    },
+    {
+      "q": "ktm sama jas almamater kapan dibagikan",
+      "kind": "answerable",
+      "score": 0.7072694897651672,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Kapan KTM dan Jas Almamater bisa diambil?"
+    },
+    {
+      "q": "ukt saya kemahalan",
+      "kind": "answerable",
+      "score": 0.3783271014690399,
+      "top_right": false,
+      "in_candidates": true,
+      "top_question": "Saya terlambat membayar UKT"
+    },
+    {
+      "q": "kapan seleksi mandiri dibuka",
+      "kind": "answerable",
+      "score": 0.49031609296798706,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Kapan jadwal pendaftaran seleksi mandiri reguler UNNES ?"
+    },
+    {
+      "q": "saya mau komplain soal layanan",
+      "kind": "answerable",
+      "score": 0.08459049463272095,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara menyampaikan aduan, komplain, keluhan, atau laporan masalah?"
+    },
+    {
+      "q": "bikin tiket gimana",
+      "kind": "answerable",
+      "score": 0.9577940106391907,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana cara membuat tiket? (buat tiket, bikin tiket, buatkan tiket, membuat tiket baru, open ticket)"
+    },
+    {
+      "q": "kampus unnes ada di daerah mana",
+      "kind": "answerable",
+      "score": 0.9550623893737793,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Di mana lokasi utama kampus UNNES?"
+    },
+    {
+      "q": "siapa rektor unnes sekarang",
+      "kind": "answerable",
+      "score": 0.9912478923797607,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Siapa pimpinan UNNES saat ini?"
+    },
+    {
+      "q": "unnes dulunya bernama apa",
+      "kind": "answerable",
+      "score": 0.5970189571380615,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Bagaimana sejarah UNNES?"
+    },
+    {
+      "q": "tidak punya tagihan air karena pakai sumur",
+      "kind": "answerable",
+      "score": 0.35298165678977966,
+      "top_right": true,
+      "in_candidates": true,
+      "top_question": "Tidak ada/tidak punya tagihan pada pengisian datapokok"
+    },
+    {
+      "q": "unnes punya berapa fakultas",
+      "kind": "not_in_faq",
+      "score": 0.10991191118955612,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "UNNES membuka jalur apa saja?"
+    },
+    {
+      "q": "resep nasi goreng yang enak",
+      "kind": "negative",
+      "score": 1.6404590496676974e-05,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Tombol apa saja yang ada di chat Agnes?"
+    },
+    {
+      "q": "siapa presiden pertama indonesia",
+      "kind": "negative",
+      "score": 2.3154552764026448e-05,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Siapa pimpinan UNNES saat ini?"
+    },
+    {
+      "q": "cara install python di laptop",
+      "kind": "negative",
+      "score": 0.0001304296893067658,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Saya tidak dapat install Telegram"
+    },
+    {
+      "q": "cuaca semarang besok hujan tidak",
+      "kind": "negative",
+      "score": 1.6299673006869853e-05,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Apa sejarah singkat Universitas Negeri Semarang?"
+    },
+    {
+      "q": "harga iphone terbaru berapa",
+      "kind": "negative",
+      "score": 1.6298459740937687e-05,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Saya penerima KIP Kuliah, apakah bisa menikah?"
+    },
+    {
+      "q": "berapa nilai saya semester ini",
+      "kind": "negative",
+      "score": 0.019721053540706635,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "berapa biaya kuliah di unnes?"
+    },
+    {
+      "q": "ipk saya sekarang berapa",
+      "kind": "negative",
+      "score": 0.007359426934272051,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Nilai saya belum muncul"
+    },
+    {
+      "q": "ukt saya semester ini berapa",
+      "kind": "negative",
+      "score": 0.07309584319591522,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "berapa biaya kuliah di unnes?"
+    },
+    {
+      "q": "status pembayaran ukt saya sudah lunas belum",
+      "kind": "negative",
+      "score": 0.33000487089157104,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Saya terlambat membayar UKT"
+    },
+    {
+      "q": "siapa dosen wali saya",
+      "kind": "negative",
+      "score": 0.0007259289850480855,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Siapa pimpinan UNNES saat ini?"
+    },
+    {
+      "q": "jadwal kuliah saya hari senin apa saja",
+      "kind": "negative",
+      "score": 0.021968139335513115,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Bagaimana jadwal kuliah di UNNES?"
+    },
+    {
+      "q": "berita terbaru unnes hari ini",
+      "kind": "negative",
+      "score": 0.043509628623723984,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "apa saja status mahasiswa di UNNES?"
+    },
+    {
+      "q": "pengumuman terbaru tentang wisuda bulan ini",
+      "kind": "negative",
+      "score": 0.0060640620067715645,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Judul di sikadu dan laman wisuda berbeda"
+    },
+    {
+      "q": "tolong buatkan puisi tentang kampus",
+      "kind": "negative",
+      "score": 0.0001703876187093556,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "bagaimana cara menyampaikan aduan/masalah/kendala?"
+    },
+    {
+      "q": "bisa bantu kerjakan tugas statistika saya",
+      "kind": "negative",
+      "score": 0.0025405746418982744,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "Nilai saya belum muncul"
+    },
+    {
+      "q": "berapa biaya parkir motor di kampus",
+      "kind": "negative",
+      "score": 0.00138755957596004,
+      "top_right": false,
+      "in_candidates": false,
+      "top_question": "berapa biaya kuliah di unnes?"
+    }
+  ]
+}

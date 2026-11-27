@@ -31,6 +31,12 @@ def test_record_stores_row_with_top_score_and_answered():
     assert second["answered"] == 0
 
 
+def test_lane_follows_sources():
+    requestlog.record("a", "x", sources=[SourceDocument("faq.txt", retrieval_method="faq")])
+    requestlog.record("b", "y", sources=[SourceDocument("doc.md", retrieval_method="hybrid")])
+    assert [r["lane"] for r in rows()] == ["faq", "rag"]
+
+
 def test_error_rows_have_no_answered_flag():
     requestlog.record("x", None, error="chat_failed")
     assert rows()[0]["answered"] is None
