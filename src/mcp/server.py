@@ -46,6 +46,7 @@ class RAGMCPServer(LoggerMixin):
         vectorstore: VectorStoreManager,
         server_name: str = "rag-chatbot",
         server_version: str = "1.0.0",
+        ingest_root: str = "documents",
     ):
         """
         Initialize RAG MCP server.
@@ -57,6 +58,7 @@ class RAGMCPServer(LoggerMixin):
             vectorstore: Vector store manager
             server_name: MCP server name
             server_version: MCP server version
+            ingest_root: ingest_document only reads files under this directory
         """
         super().__init__()
         
@@ -71,6 +73,7 @@ class RAGMCPServer(LoggerMixin):
             chat_chain=chat_chain,
             retriever=retriever,
             ingestion_pipeline=ingestion_pipeline,
+            ingest_root=ingest_root,
         )
         
         self.resource_handler = MCPResourceHandler(

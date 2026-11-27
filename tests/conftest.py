@@ -166,6 +166,14 @@ def sample_chat_history() -> list[tuple[str, str]]:
 
 
 @pytest.fixture(autouse=True)
+def no_api_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Route tests run without API keys; tests/unit/test_security.py turns auth back on."""
+    from src.api import security
+
+    monkeypatch.setattr(security, "AUTH_DISABLED", True)
+
+
+@pytest.fixture(autouse=True)
 def no_faq_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """Chains built in tests skip the FAQ fast path (it loads a 2GB reranker)."""
     from src.api import dependencies

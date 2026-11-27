@@ -185,12 +185,13 @@ def mock_ingestion_pipeline():
 
 
 @pytest.fixture
-def tool_handler(mock_chat_chain, mock_retriever, mock_ingestion_pipeline):
-    """Create MCPToolHandler with mocked dependencies."""
+def tool_handler(mock_chat_chain, mock_retriever, mock_ingestion_pipeline, tmp_path):
+    """Create MCPToolHandler with mocked dependencies, ingesting only from tmp_path."""
     return MCPToolHandler(
         chat_chain=mock_chat_chain,
         retriever=mock_retriever,
         ingestion_pipeline=mock_ingestion_pipeline,
+        ingest_root=str(tmp_path),
     )
 
 
@@ -425,12 +426,32 @@ class TestHandleIngestDocument:
         assert "file_path" in result
     
     @pytest.mark.asyncio
-    async def test_handle_ingest_document_file_not_found(self, tool_handler):
+    async def test_handle_ingest_document_file_not_found(self, tool_handler, tmp_path):
         """Should raise FileNotFoundError for non-existent file."""
         with pytest.raises(FileNotFoundError):
             await tool_handler.handle_ingest_document(
-                file_path="/non/existent/file.pdf",
+                file_path=str(tmp_path / "missing.pdf"),
             )
+    
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("escape", ["/etc/passwd", "{root}/../outside.txt", "{root}/link.txt"])
+    async def test_handle_ingest_document_refuses_paths_outside_root(
+        self, mock_chat_chain, mock_retriever, mock_ingestion_pipeline, tmp_path, escape
+    ):
+        """file_path comes from the MCP caller: nothing outside ingest_root is read."""
+        root = tmp_path / "docs"
+        root.mkdir()
+        (tmp_path / "outside.txt").write_text("secret")
+        (root / "link.txt").symlink_to(tmp_path / "outside.txt")
+        handler = MCPToolHandler(
+            chat_chain=mock_chat_chain,
+            retriever=mock_retriever,
+            ingestion_pipeline=mock_ingestion_pipeline,
+            ingest_root=str(root),
+        )
+        with pytest.raises(PermissionError):
+            await handler.handle_ingest_document(file_path=escape.format(root=root))
+        mock_ingestion_pipeline.ingest_file.assert_not_called()
     
     @pytest.mark.asyncio
     async def test_handle_ingest_document_not_a_file(self, tool_handler, tmp_path):

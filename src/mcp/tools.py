@@ -142,6 +142,7 @@ class MCPToolHandler(LoggerMixin):
         retriever: RAGRetriever,
         ingestion_pipeline: IngestionPipeline,
         vectorstore: Optional[VectorStoreManager] = None,
+        ingest_root: str = "documents",
     ):
         """
         Initialize MCP tool handler.
@@ -158,6 +159,9 @@ class MCPToolHandler(LoggerMixin):
         self.retriever = retriever
         self.ingestion_pipeline = ingestion_pipeline
         self.vectorstore = vectorstore
+        # The caller picks file_path; without a root, ingest + search would read
+        # back any file the process can open (.env, keys, /etc/passwd).
+        self.ingest_root = Path(ingest_root).resolve()
         
         self.logger.info(
             "initialized_mcp_tool_handler",
@@ -311,7 +315,9 @@ class MCPToolHandler(LoggerMixin):
         
         try:
             # Validate file exists
-            path = Path(file_path)
+            path = Path(file_path).resolve()
+            if not path.is_relative_to(self.ingest_root):
+                raise PermissionError(f"Only files under {self.ingest_root} can be ingested")
             if not path.exists():
                 raise FileNotFoundError(f"File not found: {file_path}")
             
@@ -319,7 +325,7 @@ class MCPToolHandler(LoggerMixin):
                 raise ValueError(f"Path is not a file: {file_path}")
             
             # Ingest document
-            result = await self.ingestion_pipeline.ingest_file(file_path)
+            result = await self.ingestion_pipeline.ingest_file(str(path))
             
             # Convert to MCP-compatible format
             # Extract filename from file_path

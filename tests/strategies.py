@@ -311,7 +311,7 @@ def chat_question(draw: Any) -> str:
         "Where can I find",
     ]
     starter = draw(st.sampled_from(question_starters))
-    topic = draw(st.text(min_size=5, max_size=100, alphabet=st.characters(blacklist_characters="?\n")))
+    topic = draw(st.text(min_size=5, max_size=100, alphabet=st.characters(blacklist_characters="?\n", blacklist_categories=("Cs",))))
     return f"{starter} {topic}?"
 
 

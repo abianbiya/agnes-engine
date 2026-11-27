@@ -15,10 +15,11 @@ import zlib
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from src.api import requestlog
+from src.api.security import require_admin, require_service
 from src.api.dependencies import (
     IngestionPipelineDep,
     MemoryDep,
@@ -83,6 +84,7 @@ def _sse(data: str, event: str | None = None) -> str:
 
 @router.post(
     "/chat",
+    dependencies=[Depends(require_service)],
     response_model=ChatResponse,
     status_code=status.HTTP_200_OK,
     summary="Chat with RAG system",
@@ -225,6 +227,7 @@ async def chat(
 
 @router.post(
     "/chat/stream",
+    dependencies=[Depends(require_service)],
     summary="Stream chat response",
     description="Send a question and receive a streaming response with SSE.",
     responses={
@@ -322,6 +325,7 @@ async def chat_stream(
 
 @router.post(
     "/search",
+    dependencies=[Depends(require_service)],
     response_model=SearchResponse,
     status_code=status.HTTP_200_OK,
     summary="Search documents",
@@ -431,6 +435,7 @@ async def search(
 
 @router.post(
     "/ingest",
+    dependencies=[Depends(require_admin)],
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Ingest document",
@@ -575,6 +580,7 @@ async def ingest_document(
 
 @router.post(
     "/ingest/text",
+    dependencies=[Depends(require_admin)],
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Ingest raw text",
@@ -625,6 +631,7 @@ async def _read_capped(upload: UploadFile, max_bytes: int) -> bytes | None:
 
 @router.post(
     "/ingest/batch",
+    dependencies=[Depends(require_admin)],
     response_model=list[IngestResponse],
     status_code=status.HTTP_201_CREATED,
     summary="Ingest many documents",
@@ -775,6 +782,7 @@ async def health_check(
 
 @router.get(
     "/documents",
+    dependencies=[Depends(require_admin)],
     response_model=DocumentListResponse,
     status_code=status.HTTP_200_OK,
     summary="List ingested documents",
@@ -859,6 +867,7 @@ async def list_documents(
 
 @router.delete(
     "/session/{session_id}",
+    dependencies=[Depends(require_service)],
     response_model=SessionDeleteResponse,
     status_code=status.HTTP_200_OK,
     summary="Clear session",
@@ -938,6 +947,7 @@ async def clear_session(
 
 @router.delete(
     "/collection",
+    dependencies=[Depends(require_admin)],
     response_model=CollectionClearResponse,
     status_code=status.HTTP_200_OK,
     summary="Clear collection",

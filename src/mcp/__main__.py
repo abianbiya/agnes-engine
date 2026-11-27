@@ -99,6 +99,7 @@ async def main() -> None:
             retriever=retriever,
             ingestion_pipeline=ingestion_pipeline,
             vectorstore=vectorstore,
+            ingest_root=settings.mcp.ingest_root,
             server_name=settings.mcp.server_name,
         )
         

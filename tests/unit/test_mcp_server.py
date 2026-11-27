@@ -91,13 +91,14 @@ def mock_vectorstore():
 
 
 @pytest.fixture
-def mcp_server(mock_chat_chain, mock_retriever, mock_ingestion_pipeline, mock_vectorstore):
-    """Create RAGMCPServer with mocked dependencies."""
+def mcp_server(mock_chat_chain, mock_retriever, mock_ingestion_pipeline, mock_vectorstore, tmp_path):
+    """Create RAGMCPServer with mocked dependencies, ingesting only from tmp_path."""
     return RAGMCPServer(
         chat_chain=mock_chat_chain,
         retriever=mock_retriever,
         ingestion_pipeline=mock_ingestion_pipeline,
         vectorstore=mock_vectorstore,
+        ingest_root=str(tmp_path),
     )
 
 

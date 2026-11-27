@@ -276,6 +276,10 @@ class MCPSettings(BaseSettings):
         default="rag-chatbot",
         description="MCP server name",
     )
+    ingest_root: str = Field(
+        default="documents",
+        description="ingest_document only reads files under this directory",
+    )
 
 
 class APISettings(BaseSettings):

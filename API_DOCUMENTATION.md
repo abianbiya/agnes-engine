@@ -31,7 +31,21 @@ The RAG (Retrieval-Augmented Generation) Chatbot API provides endpoints for conv
 
 ## Authentication
 
-Currently, the API does not require authentication. All endpoints are publicly accessible.
+Every endpoint except `/` and `/api/v1/health` needs an `X-API-Key` header.
+
+| Key (env var) | Who holds it | Routes |
+|---|---|---|
+| `SERVICE_API_KEY` | MyUNNES client **backend** | `/chat`, `/chat/stream`, `/search`, `DELETE /session/{id}` |
+| `ADMIN_API_KEY` | Admins / dashboard | all of the above, plus `/ingest*`, `GET /documents`, `DELETE /collection` |
+
+A missing or wrong key returns `401`. A key left unset in the environment locks its routes; it never opens them.
+
+The client tells us who the user is, so whoever holds the service key can speak for any user. Keep it on the client's server; never ship it to browser JavaScript.
+
+```bash
+curl -H "X-API-Key: $SERVICE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"question": "bayar ukt lewat mana"}' http://localhost:8080/api/v1/chat
+```
 
 ---
 
