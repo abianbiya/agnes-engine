@@ -57,12 +57,24 @@ class ConversationMemory(LoggerMixin):
         self.session_timeout = session_timeout
         self.sessions: Dict[str, ChatMessageHistory] = {}
         self.last_accessed: Dict[str, datetime] = {}
+        # session_id -> user id (None = anonymous) of whoever started it
+        self.owners: Dict[str, Optional[str]] = {}
         
         self.logger.info(
             "initialized_conversation_memory",
             window_size=window_size,
             session_timeout=session_timeout,
         )
+    
+    def claim(self, session_id: str, user_id: Optional[str]) -> bool:
+        """Bind a session to the user who started it.
+
+        True when the session is new or already theirs. False when it belongs
+        to someone else (or to an anonymous chat, for a logged-in user and
+        vice versa): the caller must refuse it, or one user's leaked
+        session_id would show them another user's conversation.
+        """
+        return self.owners.setdefault(session_id, user_id) == user_id
     
     def create_session(self, session_id: Optional[str] = None) -> str:
         """
@@ -248,6 +260,7 @@ class ConversationMemory(LoggerMixin):
         
         del self.sessions[session_id]
         del self.last_accessed[session_id]
+        self.owners.pop(session_id, None)
         
         self.logger.info("deleted_session", session_id=session_id)
     
@@ -311,6 +324,7 @@ class ConversationMemory(LoggerMixin):
             )
             del self.sessions[session_id]
             del self.last_accessed[session_id]
+            self.owners.pop(session_id, None)
         
         if sessions_to_delete:
             self.logger.info(

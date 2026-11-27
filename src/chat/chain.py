@@ -28,6 +28,7 @@ from src.chat.prompts import (
     RAG_CHAT_PROMPT,
     format_chat_history,
     format_docs_for_context,
+    format_user_context,
     strip_source_mentions,
 )
 from src.retrieval.faq import FAQMatch, FAQMatcher
@@ -272,6 +273,7 @@ class RAGChatChain(LoggerMixin):
                     x.get("chat_history", [])[-HISTORY_TURNS:]
                 ),
                 "question": lambda x: x["standalone_question"],
+                "user_context": lambda x: x.get("user_context", ""),
             })
             | RAG_CHAT_PROMPT
             | self.llm
@@ -344,6 +346,7 @@ class RAGChatChain(LoggerMixin):
         self,
         question: str,
         session_id: Optional[str] = None,
+        user: Optional[Dict[str, Any]] = None,
     ) -> ChatResponse:
         """
         Process a chat question and return a response with sources.
@@ -385,6 +388,7 @@ class RAGChatChain(LoggerMixin):
             "question": question,
             "chat_history": chat_history,
             "retrieved_docs": retrieved_docs,
+            "user_context": format_user_context(user),
         }
         
         # Invoke chain
@@ -428,6 +432,7 @@ class RAGChatChain(LoggerMixin):
         question: str,
         session_id: Optional[str] = None,
         sources: Optional[List[SourceDocument]] = None,
+        user: Optional[Dict[str, Any]] = None,
     ) -> AsyncIterator[str]:
         """
         Stream chat response tokens in real-time.
@@ -468,6 +473,7 @@ class RAGChatChain(LoggerMixin):
             "question": question,
             "chat_history": chat_history,
             "retrieved_docs": retrieved_docs,
+            "user_context": format_user_context(user),
         }
         
         # Stream response.

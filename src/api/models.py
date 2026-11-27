@@ -8,7 +8,7 @@ providing validation, serialization, and documentation.
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class RetrievalMethod(str, Enum):
@@ -67,6 +67,34 @@ class SourceDocument(BaseModel):
         }
 
 
+def _one_line(value: Optional[str]) -> Optional[str]:
+    """Collapse whitespace so a profile value can't add lines to the prompt."""
+    if value is None:
+        return None
+    return " ".join(value.split()) or None
+
+
+class UserProfile(BaseModel):
+    """
+    The logged-in user, as asserted by the MyUNNES client after SSO.
+
+    Trusted because only the client backend holds the service key. Unknown
+    fields are ignored.
+    """
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(..., min_length=1, max_length=64, description="NIM or NIP")
+    name: str = Field(..., min_length=1, max_length=120, description="Full name")
+    role: str = Field(..., min_length=1, max_length=40, description="mahasiswa, dosen or tendik")
+    prodi: Optional[str] = Field(None, max_length=200, description="Program studi")
+    unit: Optional[str] = Field(None, max_length=200, description="Fakultas or unit")
+
+    @field_validator("id", "name", "role", "prodi", "unit")
+    @classmethod
+    def single_line(cls, v: Optional[str]) -> Optional[str]:
+        return _one_line(v)
+
+
 class ChatRequest(BaseModel):
     """
     Request model for chat endpoint.
@@ -81,6 +109,9 @@ class ChatRequest(BaseModel):
     retrieval_method: RetrievalMethod = Field(
         default=RetrievalMethod.HYBRID,
         description="Retrieval method: 'semantic' (vector search), 'bm25' (keyword), or 'hybrid' (both)"
+    )
+    user: Optional[UserProfile] = Field(
+        None, description="Logged-in user from the client; omit for anonymous chats"
     )
 
     @field_validator("question")

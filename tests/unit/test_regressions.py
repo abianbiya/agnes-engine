@@ -204,7 +204,7 @@ def test_stream_announces_generated_session_first(api):
     client, _, monkeypatch = api
     chain = Mock()
 
-    async def stream(question, session_id, sources):
+    async def stream(question, session_id, sources, user=None):
         yield "halo\n"
 
     chain.stream_chat = stream

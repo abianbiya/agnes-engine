@@ -98,11 +98,13 @@ Send a question and receive an AI-generated answer based on ingested documents.
 |-------|------|----------|-------------|
 | `question` | string | Yes | The user's question (1-2000 characters) |
 | `session_id` | string | No | Session ID for conversation continuity. If not provided, a new session is created. |
+| `user` | object | No | Logged-in user from the client (MyUNNES SSO). Fields: `id` (NIM/NIP), `name`, `role` (mahasiswa/dosen/tendik) required; `prodi`, `unit` optional; others ignored. Name, role, prodi and unit go into the prompt; `id` never does. A session belongs to the user who started it: sending another user's `session_id` returns `404`. Same field on `/chat/stream`. |
 
 ```json
 {
   "question": "What is machine learning?",
-  "session_id": "550e8400-e29b-41d4-a716-446655440000"
+  "session_id": "550e8400-e29b-41d4-a716-446655440000",
+  "user": {"id": "4611421001", "name": "Budi Santoso", "role": "mahasiswa", "prodi": "Teknik Informatika", "unit": "Fakultas Teknik"}
 }
 ```
 

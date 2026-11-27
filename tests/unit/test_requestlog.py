@@ -102,7 +102,7 @@ def test_failed_chat_is_logged_as_error(monkeypatch):
 def test_stream_route_logs_full_answer(monkeypatch):
     from src.api import routes
 
-    async def stream_chat(question, session_id, sources):  # noqa: ARG001
+    async def stream_chat(question, session_id, sources, user=None):  # noqa: ARG001
         sources.append(SourceDocument("faq.txt", relevance_score=0.5))
         for part in ["Lewat ", "bank."]:
             yield part

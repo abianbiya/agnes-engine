@@ -76,6 +76,17 @@ class RouteHandlers(LoggerMixin):
 handler = RouteHandlers()
 
 
+def _user_dict(request: ChatRequest) -> dict | None:
+    return request.user.model_dump(exclude_none=True) if request.user else None
+
+
+def _claim_session(memory, session_id: str | None, user: dict | None) -> None:
+    """Refuse a session that another user started (404: don't confirm it exists)."""
+    if session_id and not memory.claim(session_id, user["id"] if user else None):
+        handler.logger.warning("session_owner_mismatch", session_id=session_id)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+
 def _sse(data: str, event: str | None = None) -> str:
     """Format one SSE event. A newline in data needs its own data: line."""
     head = f"event: {event}\n" if event else ""
@@ -126,6 +137,8 @@ async def chat(
         correlation_id=correlation_id,
     )
     
+    user = _user_dict(request)
+    _claim_session(memory, request.session_id, user)
     started = time.perf_counter()
     response = None
     try:
@@ -138,12 +151,15 @@ async def chat(
         response = await chat_chain.chat(
             question=request.question,
             session_id=request.session_id,
+            user=user,
         )
+        _claim_session(memory, response.session_id, user)
         await requestlog.log(
             request.question,
             response.answer,
             started,
             session_id=response.session_id,
+            user=user,
             method=request.retrieval_method.value,
             sources=response.sources,
         )
@@ -220,6 +236,7 @@ async def chat(
                 None,
                 started,
                 session_id=request.session_id,
+                user=user,
                 method=request.retrieval_method.value,
                 error="chat_failed",
             )
@@ -268,7 +285,9 @@ async def chat_stream(
     chat_chain = get_chat_chain_for_method(
         request.retrieval_method, settings, vectorstore
     )
+    user = _user_dict(request)
     session_id = request.session_id or memory.create_session()
+    _claim_session(memory, session_id, user)
     
     async def generate() -> AsyncIterator[str]:
         """Generate SSE events from chat stream."""
@@ -283,6 +302,7 @@ async def chat_stream(
                 question=request.question,
                 session_id=session_id,
                 sources=sources,
+                user=user,
             ):
                 parts.append(chunk)
                 yield _sse(chunk)
@@ -308,6 +328,7 @@ async def chat_stream(
                 "".join(parts).strip() or None,
                 started,
                 session_id=session_id,
+                user=user,
                 method=request.retrieval_method.value,
                 sources=sources,
                 error=error,
