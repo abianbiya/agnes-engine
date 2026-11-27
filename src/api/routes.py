@@ -9,6 +9,7 @@ import io
 import json
 import shutil
 import tempfile
+import time
 import zipfile
 import zlib
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import AsyncIterator
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 
+from src.api import requestlog
 from src.api.dependencies import (
     IngestionPipelineDep,
     MemoryDep,
@@ -122,6 +124,8 @@ async def chat(
         correlation_id=correlation_id,
     )
     
+    started = time.perf_counter()
+    response = None
     try:
         # Cached per (method, k, mmr) - avoids rebuilding the BM25 index per request
         chat_chain = get_chat_chain_for_method(
@@ -132,6 +136,14 @@ async def chat(
         response = await chat_chain.chat(
             question=request.question,
             session_id=request.session_id,
+        )
+        await requestlog.log(
+            request.question,
+            response.answer,
+            started,
+            session_id=response.session_id,
+            method=request.retrieval_method.value,
+            sources=response.sources,
         )
         
         # Convert to API response format
@@ -199,6 +211,16 @@ async def chat(
             details={"question": request.question[:100]},
             cause=e,
         )
+    finally:
+        if response is None:
+            await requestlog.log(
+                request.question,
+                None,
+                started,
+                session_id=request.session_id,
+                method=request.retrieval_method.value,
+                error="chat_failed",
+            )
 
 
 @router.post(
@@ -250,19 +272,25 @@ async def chat_stream(
         # Sent first, so a client can follow up even if the stream dies
         yield _sse(json.dumps({"session_id": session_id}), event="session")
         sources: list = []
+        parts: list[str] = []
+        error = None
+        started = time.perf_counter()
         try:
             async for chunk in chat_chain.stream_chat(
                 question=request.question,
                 session_id=session_id,
                 sources=sources,
             ):
+                parts.append(chunk)
                 yield _sse(chunk)
             
             yield _sse(json.dumps([s.to_dict() for s in sources]), event="sources")
             
         except ChatGenerationError as e:
+            error = "chat_failed"
             yield _sse(json.dumps({"error": e.message}))
         except Exception as e:
+            error = "stream_failed"
             handler.logger.error(
                 "chat_stream_failed",
                 error=str(e),
@@ -270,6 +298,17 @@ async def chat_stream(
                 exc_info=True,
             )
             yield _sse(json.dumps({"error": "Streaming failed"}))
+        finally:
+            # Also runs when the client disconnects mid-stream (partial answer).
+            await requestlog.log(
+                request.question,
+                "".join(parts).strip() or None,
+                started,
+                session_id=session_id,
+                method=request.retrieval_method.value,
+                sources=sources,
+                error=error,
+            )
     
     return StreamingResponse(
         generate(),

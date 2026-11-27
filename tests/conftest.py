@@ -166,6 +166,16 @@ def sample_chat_history() -> list[tuple[str, str]]:
 
 
 @pytest.fixture(autouse=True)
+def isolated_request_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep every test's request log out of data/requests.db."""
+    from src.api import requestlog
+
+    path = tmp_path / "requests.db"
+    monkeypatch.setattr(requestlog, "DB_PATH", str(path))
+    return path
+
+
+@pytest.fixture(autouse=True)
 def reset_logging() -> Generator[None, None, None]:
     """Reset logging configuration between tests."""
     from src.utils.logging import clear_correlation_id

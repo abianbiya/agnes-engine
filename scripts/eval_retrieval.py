@@ -3,10 +3,13 @@ Measure retrieval quality against tests/data/eval_unnes.jsonl.
 
     python scripts/eval_retrieval.py                 # bm25, semantic, hybrid
     python scripts/eval_retrieval.py --methods bm25  # no embedding server needed
+    python scripts/eval_retrieval.py --methods hybrid,rerank --reranker BAAI/bge-reranker-v2-m3
 
 Indexes documents/unnes into a throwaway in-memory Chroma with the configured
 embedder, so the live collection is untouched. A question counts as a hit when
-a top-k chunk contains one of its `expect` strings.
+a top-k chunk contains one of its `expect` strings. `rerank` takes hybrid's top
+3k candidates and keeps the reranker's top k. --json writes the run to a file so
+runs can be compared (and shown on the dashboard later).
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import argparse
 import asyncio
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Awaitable, Callable
 
@@ -70,7 +74,11 @@ async def evaluate(
 
 
 async def build_searchers(
-    methods: list[str], chunks: list[Document], settings: Settings, k: int
+    methods: list[str],
+    chunks: list[Document],
+    settings: Settings,
+    k: int,
+    reranker_model: str = "",
 ) -> dict[str, Callable[[str], Awaitable[list[str]]]]:
     searchers: dict[str, Callable[[str], Awaitable[list[str]]]] = {}
 
@@ -82,7 +90,7 @@ async def build_searchers(
 
         searchers["bm25"] = search_bm25
 
-    if {"semantic", "hybrid"} & set(methods):
+    if {"semantic", "hybrid", "rerank"} & set(methods):
         from src.core.embeddings import get_embeddings
         from src.core.vectorstore import VectorStoreManager
         from src.retrieval.hybrid import HybridRAGRetriever
@@ -106,6 +114,18 @@ async def build_searchers(
 
                 searchers[method] = search
 
+        if "rerank" in methods:
+            from src.retrieval.reranker import Reranker
+
+            wide = HybridRAGRetriever(store, k=k * 3, semantic_weight=0.5, bm25_weight=0.5)
+            reranker = Reranker(model_name=reranker_model, top_k=k)
+
+            async def search_rerank(query: str) -> list[str]:
+                docs = reranker.rerank(query, await wide.retrieve(query))
+                return [doc.content for doc in docs]
+
+            searchers["rerank"] = search_rerank
+
     return searchers
 
 
@@ -113,20 +133,39 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("--methods", default="bm25,semantic,hybrid")
     parser.add_argument("--k", type=int)
+    parser.add_argument("--reranker", help="cross-encoder for the rerank method")
+    parser.add_argument("--json", type=Path, help="also write results to this file")
     args = parser.parse_args()
 
     settings = Settings()
     k = args.k or settings.retrieval.retrieval_k
     cases = load_cases()
     chunks = load_chunks(settings)
-    searchers = await build_searchers(args.methods.split(","), chunks, settings, k)
+    reranker_model = args.reranker or settings.retrieval.reranker_model
+    searchers = await build_searchers(
+        args.methods.split(","), chunks, settings, k, reranker_model
+    )
 
     print(f"{len(cases)} questions, {len(chunks)} chunks, k={k}")
+    results = []
     for name, search in searchers.items():
         result = await evaluate(name, search, cases)
+        results.append(result)
         print(f"\n{name}: hit@{k} {result['hit_rate']:.1%}  MRR {result['mrr']:.3f}")
         for question in result["misses"]:
             print(f"  miss: {question}")
+
+    if args.json:
+        run = {
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "k": k,
+            "questions": len(cases),
+            "chunks": len(chunks),
+            "reranker": reranker_model if "rerank" in searchers else None,
+            "results": results,
+        }
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0
 
 

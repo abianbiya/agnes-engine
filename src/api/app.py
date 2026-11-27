@@ -77,12 +77,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     
     notifier = asyncio.create_task(watch_sessions())
     
+    # Purge request-log rows past their retention (1 year by default).
+    from src.api.requestlog import watch_retention
+    
+    retention = asyncio.create_task(watch_retention())
+    
     yield
     
     # Shutdown
     logger.info("application_shutting_down")
     
     notifier.cancel()
+    retention.cancel()
     
     # Cleanup resources here if needed
     # e.g., close database connections, etc.
