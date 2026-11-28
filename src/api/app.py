@@ -87,6 +87,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     
     retention = asyncio.create_task(watch_retention())
     
+    # Queue RSS items for operator review (never ingested without approval).
+    from src.api.news import watch_feeds
+    
+    feeds = asyncio.create_task(watch_feeds())
+    
     yield
     
     # Shutdown
@@ -94,6 +99,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     
     notifier.cancel()
     retention.cancel()
+    feeds.cancel()
     
     # Cleanup resources here if needed
     # e.g., close database connections, etc.

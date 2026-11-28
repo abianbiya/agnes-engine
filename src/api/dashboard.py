@@ -21,6 +21,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote_plus
 
 import bcrypt
 from dotenv import load_dotenv
@@ -28,7 +29,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from src.api import requestlog
+from src.api import news, requestlog
 
 load_dotenv()
 
@@ -261,6 +262,34 @@ def knowledge_page(request: Request, _: str = Depends(require_login)):
 @router.get("/eval", response_class=HTMLResponse)
 def eval_page(request: Request, _: str = Depends(require_login)):
     return _page(request, "eval.html", runs=eval_runs())
+
+
+# ponytail: these POSTs rely on the SameSite=Strict cookie for CSRF; add a
+# form token if the dashboard is ever served from a shared origin.
+@router.get("/news", response_class=HTMLResponse)
+def news_page(request: Request, status: str = "pending", msg: str = "", _: str = Depends(require_login)):
+    status = status if status in {"pending", "ingested", "rejected"} else "pending"
+    return _page(request, "news.html", rows=news.listing(status), counts=news.counts(),
+                 status=status, msg=msg, feeds=news.FEEDS)
+
+
+@router.post("/news/fetch")
+async def news_fetch(_: str = Depends(require_login)):
+    n = await news.collect()
+    return RedirectResponse(f"/dashboard/news?msg={n}+new+item(s)", status_code=303)
+
+
+@router.post("/news/{news_id}/approve")
+async def news_approve(news_id: int, user: str = Depends(require_login)):
+    error = await news.approve(news_id, user)
+    msg = f"Ingest failed: {error}" if error else "Ingested"
+    return RedirectResponse(f"/dashboard/news?msg={quote_plus(msg)}", status_code=303)
+
+
+@router.post("/news/{news_id}/reject")
+def news_reject(news_id: int, user: str = Depends(require_login)):
+    news.reject(news_id, user)
+    return RedirectResponse("/dashboard/news?msg=Rejected", status_code=303)
 
 
 if __name__ == "__main__":  # python -m src.api.dashboard 'password' -> DASHBOARD_PASSWORD_HASH

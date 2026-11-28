@@ -19,7 +19,7 @@
 <body>
 {% if page != "login" %}
 <nav>
-  {% for p, label in [("overview","Overview"),("requests","Requests"),("gaps","Gaps"),("knowledge","Knowledge"),("eval","Eval")] %}
+  {% for p, label in [("overview","Overview"),("requests","Requests"),("gaps","Gaps"),("news","News"),("knowledge","Knowledge"),("eval","Eval")] %}
   <a href="/dashboard{{ '' if p == 'overview' else '/' + p }}" class="{{ 'on' if page == p }}">{{ label }}</a>
   {% endfor %}
   <a href="/api/v1/health">Health</a>

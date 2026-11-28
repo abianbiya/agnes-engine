@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block body %}
+<h2>News queue</h2>
+<p class="muted">Items from {{ feeds|join(", ") }}. Nothing reaches Agnes until you approve it.</p>
+{% if msg %}<p><b>{{ msg }}</b></p>{% endif %}
+<form method="post" action="/dashboard/news/fetch" style="margin-bottom:1rem"><button>Fetch feeds now</button></form>
+<p>{% for s in ["pending","ingested","rejected"] %}
+  <a href="?status={{ s }}" class="{{ 'on' if status == s }}">{{ s }} ({{ counts.get(s, 0) }})</a>{{ " · " if not loop.last }}
+{% endfor %}</p>
+<table><tr><th>Published</th><th>Article</th><th>{{ "Decided" if status != "pending" else "" }}</th></tr>
+{% for n in rows %}
+<tr>
+  <td>{{ (n.published_at or "")[:10] }}<br><span class="muted">{{ n.category or "" }}</span></td>
+  <td><details><summary>{{ n.title }}</summary>
+    <p><a href="{{ n.url }}" target="_blank" rel="noopener noreferrer">{{ n.url }}</a></p>
+    <pre>{{ n.body }}</pre></details>
+    {% if n.error %}<p class="bad">Last attempt failed: {{ n.error }}</p>{% endif %}</td>
+  <td style="white-space:nowrap">
+  {% if status == "pending" %}
+    <form method="post" action="/dashboard/news/{{ n.id }}/approve" style="display:inline"><button>Approve</button></form>
+    <form method="post" action="/dashboard/news/{{ n.id }}/reject" style="display:inline"><button>Reject</button></form>
+  {% else %}{{ n.decided_by }}<br><span class="muted">{{ (n.decided_at or "")[:16] }}</span>{% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="3" class="muted">Nothing {{ status }}.</td></tr>{% endfor %}
+</table>
+{% endblock %}
