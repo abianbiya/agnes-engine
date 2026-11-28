@@ -35,8 +35,8 @@ started.
 | 1 | FAQ fast path | Done (no paraphrases yet) | `79516de` |
 | 2 | API lockdown | Done | `5eb71c2` |
 | 3 | User profile | Done | `d7c7da4` |
-| 4 | RSS news | Not started: needs feed URLs | |
-| 5 | MCP client to Akademik | Not started: needs endpoint, tools, auth; GPU/model | |
+| 4 | RSS news | Done: operator-approved queue | `99f87e4` |
+| 5 | MCP client to Akademik + Kepegawaian | Not started: servers not built yet; see `docs/akademik-mcp-scenarios.md` and `docs/kepegawaian-mcp-scenarios.md` | |
 | 6 | Dashboard | Done (MCP page waits on step 5) | `1be9712` |
 
 Also `4636fe5`: fixed a chunker property test that was already failing.
@@ -102,9 +102,14 @@ Tests: 684 passed, 1 known xfail.
 - [ ] Fix or remove the stale ULT FAQ entry.
 
 ### Step 4: RSS news
-- [ ] Needs: feed URL(s).
-- [ ] feedparser + trafilatura, dedup on URL and content hash, `published_at`,
-      recency boost, scheduled job (~30 min).
+Done 2026-11-28 (`src/api/news.py`). The two unnes.ac.id feeds are polled every
+30 min into a `news` table (dedup on URL and body hash). Because news
+credibility is unsure, nothing is ingested until an operator approves it on
+`/dashboard/news`. Approved items are ingested as markdown with title, url and
+published_at in the frontmatter. stdlib XML + bs4, no feedparser/trafilatura
+(the feeds carry full text in `content:encoded`).
+- [ ] Recency boost in retrieval: add when old news starts winning over new.
+- [ ] Removing an ingested article from the vector store (no "unpublish" yet).
 
 ### Step 5: MCP client to Akademik
 - [ ] Needs: endpoint, transport, tool names/schemas, how Akademik authenticates
