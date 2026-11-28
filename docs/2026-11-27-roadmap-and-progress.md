@@ -37,7 +37,7 @@ started.
 | 3 | User profile | Done | `d7c7da4` |
 | 4 | RSS news | Not started: needs feed URLs | |
 | 5 | MCP client to Akademik | Not started: needs endpoint, tools, auth; GPU/model | |
-| 6 | Dashboard | Done (MCP page waits on step 5) | uncommitted |
+| 6 | Dashboard | Done (MCP page waits on step 5) | `1be9712` |
 
 Also `4636fe5`: fixed a chunker property test that was already failing.
 Tests: 684 passed, 1 known xfail.
