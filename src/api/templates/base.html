@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnes dashboard</title>
+<style>
+  body{font:14px/1.45 system-ui,sans-serif;margin:0;color:#222;background:#f6f7f9}
+  nav{display:flex;gap:1rem;align-items:center;background:#1f3a5f;padding:.6rem 1.2rem}
+  nav a{color:#cfe0f5;text-decoration:none} nav a.on{color:#fff;font-weight:600}
+  nav form{margin-left:auto} main{padding:1.2rem;max-width:1200px}
+  table{border-collapse:collapse;width:100%;background:#fff} th,td{border-bottom:1px solid #e3e5e8;padding:.4rem .5rem;text-align:left;vertical-align:top}
+  th{background:#eef1f4} .cards{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+  .card{background:#fff;padding:.8rem 1rem;border:1px solid #e3e5e8;border-radius:6px;min-width:130px}
+  .card b{display:block;font-size:1.5rem} .muted{color:#777} .bad{color:#b3261e}
+  details pre{white-space:pre-wrap;background:#f3f3f3;padding:.5rem} form.filters{margin-bottom:1rem;display:flex;gap:.5rem}
+  button,input,select{font:inherit;padding:.25rem .5rem}
+</style>
+</head>
+<body>
+{% if page != "login" %}
+<nav>
+  {% for p, label in [("overview","Overview"),("requests","Requests"),("gaps","Gaps"),("knowledge","Knowledge"),("eval","Eval")] %}
+  <a href="/dashboard{{ '' if p == 'overview' else '/' + p }}" class="{{ 'on' if page == p }}">{{ label }}</a>
+  {% endfor %}
+  <a href="/api/v1/health">Health</a>
+  <form method="post" action="/dashboard/logout"><button>Log out</button></form>
+</nav>
+{% endif %}
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

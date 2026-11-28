@@ -37,7 +37,7 @@ started.
 | 3 | User profile | Done | `d7c7da4` |
 | 4 | RSS news | Not started: needs feed URLs | |
 | 5 | MCP client to Akademik | Not started: needs endpoint, tools, auth; GPU/model | |
-| 6 | Dashboard | Not started: no blockers | |
+| 6 | Dashboard | Done (MCP page waits on step 5) | uncommitted |
 
 Also `4636fe5`: fixed a chunker property test that was already failing.
 Tests: 684 passed, 1 known xfail.
@@ -115,7 +115,10 @@ Tests: 684 passed, 1 known xfail.
       written to `requests.tool_calls`; LangGraph loop with lanes as tools.
 
 ### Step 6: dashboard
-- [ ] FastAPI + Jinja2. Admin login (username + bcrypt hash in `.env`, session
+Done 2026-11-28: `src/api/dashboard.py` + `src/api/templates/`, at `/dashboard`.
+Set `DASHBOARD_USER`, `DASHBOARD_PASSWORD_HASH` (`python -m src.api.dashboard 'pw'`)
+and `DASHBOARD_SECRET`. Gaps page is read-only (no "make FAQ entry" button yet).
+- [x] FastAPI + Jinja2. Admin login (username + bcrypt hash in `.env`, session
       cookie). Identifiers masked by default.
 - [ ] Pages: Overview (health, counts, FAQ-hit rate, "I don't know" rate,
       latency), Requests, Gaps (unanswered / low score → turn into an FAQ entry

@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from src.api.dashboard import router as dashboard_router
 from src.api.middleware import CorrelationIdMiddleware, RequestLoggingMiddleware
 from src.api.models import ErrorResponse
 from src.api.routes import router as api_router
@@ -164,6 +165,8 @@ def create_app() -> FastAPI:
         prefix="/api/v1",
         tags=["RAG Chatbot"],
     )
+    
+    app.include_router(dashboard_router)
     
     logger.info("routes_registered")
     

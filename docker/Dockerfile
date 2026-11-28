@@ -55,7 +55,9 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pydantic-settings>=2.5.0 \
     python-dotenv>=1.0.0 \
     structlog>=24.4.0 \
-    httpx>=0.27.0
+    httpx>=0.27.0 \
+    jinja2>=3.1.0 \
+    bcrypt>=4.0.0
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production - Minimal image with only runtime dependencies

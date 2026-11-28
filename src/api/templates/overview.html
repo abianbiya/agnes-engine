@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+<h2>Overview <span class="muted">(last {{ s.days }} days)</span></h2>
+<div class="cards">
+  <div class="card"><b>{{ s.total }}</b>requests</div>
+  <div class="card"><b>{{ s.last_24h }}</b>last 24 h</div>
+  <div class="card"><b>{{ s.faq_pct }}%</b>FAQ hits</div>
+  <div class="card"><b>{{ s.unanswered_pct }}%</b>"I don't know"</div>
+  <div class="card"><b>{{ s.error_pct }}%</b>errors</div>
+  <div class="card"><b>{{ s.p50 if s.p50 is not none else "–" }}</b>p50 ms</div>
+  <div class="card"><b>{{ s.p95 if s.p95 is not none else "–" }}</b>p95 ms</div>
+  <div class="card"><b>{{ s.all_time }}</b>all time</div>
+</div>
+<p>Window: {% for d in [1, 7, 30, 365] %}<a href="?days={{ d }}">{{ d }}d</a> {% endfor %}</p>
+<h3>Last 14 days</h3>
+<table><tr><th>Day (UTC)</th><th>Requests</th><th>FAQ</th><th>Unanswered</th></tr>
+{% for d in s.daily %}<tr><td>{{ d.day }}</td><td>{{ d.n }}</td><td>{{ d.faq or 0 }}</td><td>{{ d.unanswered or 0 }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No requests yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

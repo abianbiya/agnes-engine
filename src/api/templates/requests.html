@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block body %}
+<h2>Requests <span class="muted">({{ total }})</span></h2>
+<form class="filters">
+  <input name="q" value="{{ q }}" placeholder="Search question or answer">
+  <select name="lane"><option value="">any lane</option>
+    {% for l in ["faq","rag","news","mcp"] %}<option {{ "selected" if lane == l }}>{{ l }}</option>{% endfor %}</select>
+  <select name="only"><option value="">all</option>
+    {% for o in ["unanswered","errors"] %}<option {{ "selected" if only == o }}>{{ o }}</option>{% endfor %}</select>
+  <label><input type="checkbox" name="show" value="1" {{ "checked" if show }}> show ids</label>
+  <button>Filter</button>
+</form>
+<table><tr><th>Time (UTC)</th><th>User</th><th>Lane</th><th>Score</th><th>ms</th><th>Question / answer</th></tr>
+{% for r in rows %}
+<tr>
+  <td>{{ r.ts[:19] }}</td>
+  <td>{{ r.user.get("role", "") }} {{ r.user.get("id", "") }}<br><span class="muted">{{ r.user.get("prodi", "") }}</span></td>
+  <td>{{ r.lane }}</td>
+  <td>{{ "%.2f"|format(r.top_score) if r.top_score is not none else "–" }}</td>
+  <td>{{ r.latency_ms }}</td>
+  <td><details><summary class="{{ 'bad' if r.answered == 0 or r.error }}">{{ r.question }}</summary>
+    {% if r.error %}<p class="bad">{{ r.error }}</p>{% endif %}
+    <pre>{{ r.answer }}</pre>
+    {% for src in r.sources %}<div class="muted">{{ src.get("source") or src.get("metadata", {}).get("source", "") }} {{ src.get("relevance_score", "") }}</div>{% endfor %}
+    <div class="muted">session {{ r.session_id }}</div>
+  </details></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">Nothing matches.</td></tr>{% endfor %}
+</table>
+<p>{% if p > 1 %}<a href="?q={{ q|urlencode }}&lane={{ lane }}&only={{ only }}&show={{ 1 if show else '' }}&page={{ p - 1 }}">← newer</a>{% endif %}
+  page {{ p }} / {{ pages }}
+  {% if p < pages %}<a href="?q={{ q|urlencode }}&lane={{ lane }}&only={{ only }}&show={{ 1 if show else '' }}&page={{ p + 1 }}">older →</a>{% endif %}</p>
+{% endblock %}

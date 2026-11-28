@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<h2>Agnes dashboard</h2>
+<form method="post" action="/dashboard/login" style="display:grid;gap:.5rem;max-width:260px">
+  <input name="username" placeholder="Username" autocomplete="username" required autofocus>
+  <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button>Log in</button>
+  {% if error %}<p class="bad">{{ error }}</p>{% endif %}
+</form>
+{% endblock %}

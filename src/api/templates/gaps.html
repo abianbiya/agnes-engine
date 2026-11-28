@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}
+<h2>Gaps <span class="muted">(last {{ days }} days)</span></h2>
+<p class="muted">Non-FAQ questions that got "I don't know", an error, or a top retrieval score below {{ threshold }}.
+Turn the common ones into FAQ entries or add them to the golden set.</p>
+<table><tr><th>Asked</th><th>Question</th><th>Best score</th><th>Unanswered</th><th>Errors</th><th>Last</th></tr>
+{% for g in rows %}<tr><td>{{ g.n }}</td><td>{{ g.q }}</td>
+  <td>{{ "%.2f"|format(g.best) if g.best is not none else "–" }}</td><td>{{ g.unanswered or 0 }}</td><td>{{ g.errors or 0 }}</td><td>{{ g.last[:10] }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No gaps.</td></tr>{% endfor %}
+</table>
+{% endblock %}

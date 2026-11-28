@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+<h2>Knowledge</h2>
+<div class="cards">
+  <div class="card"><b>{{ k.faq_total }}</b>FAQ entries</div>
+  <div class="card"><b>{{ k.with_paraphrases }}</b>with paraphrases</div>
+  <div class="card"><b>{{ k.docs|length }}</b>files in documents/</div>
+</div>
+<h3>FAQ by source</h3>
+<table><tr><th>File</th><th>Entries</th></tr>
+{% for src, n in k.faq_by_source %}<tr><td>{{ src }}</td><td>{{ n }}</td></tr>{% endfor %}</table>
+<h3>FAQ entries</h3>
+<table><tr><th>Question</th><th>Paraphrases</th></tr>
+{% for e in k.entries %}<tr><td><details><summary>{{ e.question }}</summary><pre>{{ e.answer }}</pre></details></td>
+  <td>{{ e.variants|join("; ") }}</td></tr>{% endfor %}</table>
+<h3>Documents</h3>
+<table><tr><th>Path</th><th>Bytes</th></tr>
+{% for path, size in k.docs %}<tr><td>{{ path }}</td><td>{{ size }}</td></tr>{% endfor %}</table>
+{% endblock %}

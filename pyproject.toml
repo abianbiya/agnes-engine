@@ -60,6 +60,9 @@ dependencies = [
     
     # Async & HTTP
     "httpx>=0.27.0",
+    # Dashboard
+    "jinja2>=3.1.0",
+    "bcrypt>=4.0.0",
 ]
 
 [project.optional-dependencies]

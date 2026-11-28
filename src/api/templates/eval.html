@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<h2>Eval runs</h2>
+<p class="muted">From eval/runs/ (scripts/eval_faq.py, scripts/eval_retrieval.py --json).</p>
+{% for run in runs %}
+<details {{ "open" if loop.first }}><summary><b>{{ run.name }}</b> {{ run.data.get("ts", "") if run.data is mapping }}</summary>
+  {% if run.data is mapping and run.data.sweep %}
+  <table><tr><th>Threshold</th><th>Right</th><th>Wrong</th></tr>
+  {% for s in run.data.sweep %}<tr><td>{{ s.threshold }}</td><td>{{ s.right }}</td><td class="{{ 'bad' if s.wrong }}">{{ s.wrong }}</td></tr>{% endfor %}</table>
+  {% else %}<pre>{{ run.data|tojson(indent=2) }}</pre>{% endif %}
+</details>
+{% else %}<p class="muted">No runs yet.</p>{% endfor %}
+{% endblock %}
