@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     langchain-community>=0.3.0 \
     langchain-chroma>=0.1.0 \
     langchain-ollama>=0.2.0 \
-    chromadb>=0.5.0 \
+    chromadb==1.5.9 \
     rank-bm25>=0.2.2 \
     pymupdf>=1.24.0 \
     markdown>=3.0 \

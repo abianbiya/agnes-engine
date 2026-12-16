@@ -8,8 +8,6 @@
 #   - redis: Optional caching layer for sessions
 # =============================================================================
 
-version: '3.8'
-
 services:
   # ---------------------------------------------------------------------------
   # RAG API Service
@@ -61,7 +59,8 @@ services:
   # ---------------------------------------------------------------------------
   chromadb:
     container_name: chromadb
-    image: chromadb/chroma:latest
+    # Pinned: :latest moved to 1.x, which keeps its data in /data, not /chroma/chroma
+    image: chromadb/chroma:1.0.0
     ports:
       # Host-local only: Chroma has no auth, and rag-api reaches it over rag-network.
       - "127.0.0.1:${CHROMA_HOST_PORT:-8000}:8000"
@@ -69,7 +68,7 @@ services:
       - IS_PERSISTENT=TRUE
       - ANONYMIZED_TELEMETRY=${CHROMA_ANONYMIZED_TELEMETRY:-TRUE}
     volumes:
-      - chroma-data:/chroma/chroma:rw
+      - chroma-data:/data:rw
     healthcheck:
       test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/8000' || exit 1"]
       interval: 10s
