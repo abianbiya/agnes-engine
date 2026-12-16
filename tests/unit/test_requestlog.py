@@ -53,6 +53,44 @@ def test_purge_drops_only_expired_rows():
     assert [r["question"] for r in rows()] == ["new"]
 
 
+def _age(question, days):
+    ts = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+    with requestlog.connect() as conn:
+        conn.execute("UPDATE requests SET ts = ? WHERE question = ?", (ts, question))
+    return ts[:7]
+
+
+def _read(path):
+    import gzip
+
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return [json.loads(line) for line in f]
+
+
+def test_purge_archives_month_before_deleting():
+    requestlog.record("old", "a", user={"id": "4611", "name": "Budi", "role": "mahasiswa"},
+                      sources=[SourceDocument("faq.txt", relevance_score=0.7)])
+    requestlog.record("new", "b")
+    month = _age("old", 400)
+
+    assert requestlog.purge(days=365) == 1
+    [row] = _read(requestlog._archive_dir() / f"requests-{month}.jsonl.gz")
+    assert row["question"] == "old" and row["user"]["name"] == "Budi"
+    assert row["sources"][0]["filename"] == "faq.txt"  # JSON columns come out as objects
+
+
+def test_archive_skips_current_month_and_keeps_existing_files():
+    requestlog.record("last month", "a")
+    requestlog.record("this month", "b")
+    month = _age("last month", 40)
+
+    [out] = requestlog.archive_closed_months()
+    assert out.name == f"requests-{month}.jsonl.gz"
+    assert [r["question"] for r in _read(out)] == ["last month"]
+    assert requestlog.archive_closed_months() == []  # already archived: never rewritten
+    assert len(rows()) == 2  # archiving deletes nothing
+
+
 @pytest.mark.asyncio
 async def test_log_never_raises(monkeypatch):
     monkeypatch.setattr(requestlog, "record", Mock(side_effect=OSError("disk full")))

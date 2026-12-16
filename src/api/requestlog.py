@@ -2,13 +2,16 @@
 Request log: one SQLite row per chat request.
 
 Feeds the dashboard (requests, gaps, stats) and is where new golden-set
-questions come from. Rows older than REQUEST_LOG_RETENTION_DAYS are purged
-daily by a background task started in the app lifespan.
+questions come from. A daily task started in the app lifespan writes every
+finished month to REQUEST_LOG_ARCHIVE_DIR/requests-YYYY-MM.jsonl.gz (kept for
+offline analysis), then purges rows older than REQUEST_LOG_RETENTION_DAYS.
+A row is only purged once its month is archived.
 """
 
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 import os
 import sqlite3
@@ -31,6 +34,9 @@ load_dotenv()
 # dashboard ever needs more than one API replica writing to the same log.
 DB_PATH = os.getenv("REQUEST_LOG_PATH", "data/requests.db")
 RETENTION_DAYS = int(os.getenv("REQUEST_LOG_RETENTION_DAYS", "365"))
+# Default: an "archive" folder next to the database.
+ARCHIVE_DIR = os.getenv("REQUEST_LOG_ARCHIVE_DIR", "")
+_JSON_COLUMNS = ("user", "sources", "tool_calls")
 
 # The model echoes NO_ANSWER but may trim the tail; its opening is stable.
 _NO_ANSWER_HEAD = NO_ANSWER[:40]
@@ -123,15 +129,51 @@ async def log(question: str, answer: Optional[str], started: float, **fields: An
         logger.warning("request_log_failed", error=str(e))
 
 
+def _archive_dir(path: Optional[str] = None) -> Path:
+    return Path(ARCHIVE_DIR) if ARCHIVE_DIR else Path(path or DB_PATH).parent / "archive"
+
+
+def archive_month(month: str, path: Optional[str] = None) -> Path:
+    """Write every row of month (YYYY-MM) to a gzipped JSONL file and return it.
+
+    JSON columns come out as objects, so the file reads straight into
+    pandas.read_json(..., lines=True) or DuckDB.
+    """
+    out = _archive_dir(path) / f"requests-{month}.jsonl.gz"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".tmp")  # a crash never leaves a half file
+    with closing(connect(path)) as conn, gzip.open(tmp, "wt", encoding="utf-8") as f:
+        for r in conn.execute("SELECT * FROM requests WHERE substr(ts, 1, 7) = ? ORDER BY id", (month,)):
+            row = dict(r)
+            for k in _JSON_COLUMNS:
+                row[k] = json.loads(row[k]) if row[k] else None
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    tmp.replace(out)
+    return out
+
+
+def archive_closed_months(path: Optional[str] = None) -> list[Path]:
+    """Archive each finished month that has rows and no archive file yet."""
+    this_month = datetime.now(timezone.utc).strftime("%Y-%m")
+    with closing(connect(path)) as conn:
+        months = [r[0] for r in conn.execute(
+            "SELECT DISTINCT substr(ts, 1, 7) FROM requests WHERE substr(ts, 1, 7) < ? ORDER BY 1",
+            (this_month,),
+        )]
+    done = _archive_dir(path)
+    return [archive_month(m, path) for m in months if not (done / f"requests-{m}.jsonl.gz").exists()]
+
+
 def purge(days: int = RETENTION_DAYS, path: Optional[str] = None) -> int:
-    """Delete rows older than days. Returns how many went."""
+    """Delete rows older than days, after archiving their months. Returns how many went."""
+    archive_closed_months(path)  # rows past retention are always in a finished month
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
     with closing(connect(path)) as conn, conn:
         return conn.execute("DELETE FROM requests WHERE ts < ?", (cutoff,)).rowcount
 
 
 async def watch_retention() -> None:
-    """Purge expired rows at startup and then once a day."""
+    """Archive finished months and purge expired rows, at startup and then daily."""
     while True:
         try:
             removed = await asyncio.to_thread(purge)
@@ -140,3 +182,9 @@ async def watch_retention() -> None:
         except Exception as e:
             logger.warning("request_log_purge_failed", error=str(e))
         await asyncio.sleep(24 * 3600)
+
+
+if __name__ == "__main__":  # python -m src.api.requestlog 2026-11  -> re-archive one month now
+    import sys
+
+    print(archive_month(sys.argv[1]) if len(sys.argv) > 1 else archive_closed_months())

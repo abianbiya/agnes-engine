@@ -188,6 +188,7 @@ def isolated_request_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pat
 
     path = tmp_path / "requests.db"
     monkeypatch.setattr(requestlog, "DB_PATH", str(path))
+    monkeypatch.setattr(requestlog, "ARCHIVE_DIR", "")  # archives land next to it, in tmp_path
     return path
 
 
