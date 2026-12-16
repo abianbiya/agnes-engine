@@ -95,6 +95,10 @@ COPY --chown=appuser:appuser scripts/ ./scripts/
 RUN mkdir -p /app/data /app/logs /app/documents && \
     chown -R appuser:appuser /app
 
+# The app user has no home dir; keep Hugging Face models (the 2.3 GB FAQ
+# reranker) on the rag-data volume so they download once, not per container.
+ENV HF_HOME=/app/data/hf
+
 # Switch to non-root user
 USER appuser
 
