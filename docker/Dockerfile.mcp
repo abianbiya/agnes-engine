@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # =============================================================================
 # Multi-stage Dockerfile for MCP Server
 # =============================================================================
@@ -27,8 +28,11 @@ ENV PIP_RETRIES=10 \
 COPY pyproject.toml .
 
 # Extract dependencies and create wheels
-RUN pip install --no-cache-dir hatchling && \
-    pip wheel --no-cache-dir --wheel-dir /app/wheels \
+# - pip cache mount: a download that breaks mid-way (Broken pipe) is not
+#   retried by pip; with the cache, a rebuild reuses what already arrived
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install hatchling && \
+    pip wheel --wheel-dir /app/wheels \
     langchain>=0.3.0 \
     langchain-openai>=0.2.0 \
     langchain-community>=0.3.0 \
