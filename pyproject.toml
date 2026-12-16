@@ -63,6 +63,9 @@ dependencies = [
     # Dashboard
     "jinja2>=3.1.0",
     "bcrypt>=4.0.0",
+    # News (RSS)
+    "beautifulsoup4>=4.12.0",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
