@@ -75,6 +75,10 @@ class LLMSettings(BaseSettings):
         description="Ollama keep_alive (-1 forever, or '30m')",
     )
 
+    ollama_api_key: str | None = Field(
+        default=None,
+        description="Bearer token for an authenticated Ollama endpoint (OLLAMA_API_KEY)",
+    )
     _norm_keep_alive = field_validator("ollama_keep_alive")(_normalize_keep_alive)
 
     @field_validator("llm_temperature")
@@ -117,6 +121,10 @@ class EmbeddingSettings(BaseSettings):
         description="Ollama keep_alive for the embedding model",
     )
 
+    ollama_api_key: str | None = Field(
+        default=None,
+        description="Bearer token for an authenticated Ollama endpoint (OLLAMA_API_KEY)",
+    )
     _norm_keep_alive = field_validator("ollama_keep_alive")(_normalize_keep_alive)
 
 

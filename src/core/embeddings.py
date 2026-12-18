@@ -16,6 +16,11 @@ from src.utils.logging import LoggerMixin, get_logger
 logger = get_logger(__name__)
 
 
+
+def _ollama_auth(key: str | None) -> dict:
+    # No key = no header, so a plain local Ollama keeps working.
+    return {"headers": {"Authorization": f"Bearer {key}"}} if key else {}
+
 class EmbeddingsFactory(LoggerMixin):
     """Factory class for creating embedding model instances."""
 
@@ -61,6 +66,7 @@ class EmbeddingsFactory(LoggerMixin):
                 model=settings.embedding_model,
                 base_url=settings.ollama_base_url,
                 keep_alive=settings.ollama_keep_alive,
+                client_kwargs=_ollama_auth(settings.ollama_api_key),
             )
         else:
             raise ValueError(

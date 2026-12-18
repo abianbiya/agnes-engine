@@ -16,6 +16,11 @@ from src.utils.logging import LoggerMixin, get_logger
 logger = get_logger(__name__)
 
 
+
+def _ollama_auth(key: str | None) -> dict:
+    # No key = no header, so a plain local Ollama keeps working.
+    return {"headers": {"Authorization": f"Bearer {key}"}} if key else {}
+
 class LLMFactory(LoggerMixin):
     """Factory class for creating LLM instances."""
 
@@ -58,6 +63,7 @@ class LLMFactory(LoggerMixin):
                 temperature=settings.llm_temperature,
                 keep_alive=settings.ollama_keep_alive,
                 num_predict=settings.llm_max_tokens,
+                client_kwargs=_ollama_auth(settings.ollama_api_key),
             )
         else:
             raise ValueError(
