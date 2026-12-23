@@ -164,6 +164,9 @@ class LLMFactory(LoggerMixin):
             # llm_max_tokens was previously honoured for OpenAI only, so a
             # rambling Ollama answer had no ceiling. 649-token runaways cost 13s.
             num_predict=num_predict,
+            # Thinking models (gemma4) spend num_predict on hidden reasoning and
+            # return an empty answer: 60% of RAG replies on 2026-12-21..23.
+            reasoning=False,
             **kwargs,
         )
 
